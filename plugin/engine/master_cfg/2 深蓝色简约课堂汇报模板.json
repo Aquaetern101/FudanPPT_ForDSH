@@ -1,0 +1,77 @@
+{
+  "_note": "深蓝 / 2 深蓝色简约课堂汇报模板 — 空版式实测：L0 封面标题区纯白(亮度255)；L1 目录上半只有 3.9% 墨、下半 23.5% 且暗块 11%，所以条目放上半、图案让给下半；L2 节标题标题区 255 纯白，且没有 Part 占位符，序号写进标题前缀；L3 标题和内容正文区亮度 252，用深色字；L4-L11 无装饰（渲染全白），不用；L11 末尾幻灯片也是全白，不拿来做致谢，改用 L2 写「谢 谢」。 用户反馈修正：目录右移到 x0.52、下移到 y0.26（图案占左半+上方五分之一）；节标题版式里写死一个「01」文本框(7.85,3.04)，已用 clear_layout_texts 清空并改用 part_box 自画序号。",
+  "layouts": {
+    "cover": 0,
+    "toc": 1,
+    "sect": 2,
+    "body": 3,
+    "ending": 2
+  },
+  "font": "思源黑体 CN",
+  "title_pt": 72,
+  "sect_pt": 48,
+  "toc_pt": 42,
+  "body_pt": 42,
+  "meta_pt": 24,
+  "cover": {
+    "title_idx": 0,
+    "extra": {
+      "13": "汇报人：XXX",
+      "14": "2026.11"
+    }
+  },
+  "toc": {
+    "x": 0.52,
+    "y": 0.26,
+    "w": 0.44,
+    "step": 0.085,
+    "h": 0.07
+  },
+  "sect": {
+    "title_idx": 0,
+    "part_idx": null,
+    "part_box": {
+      "x": 0.1915,
+      "y": 0.405,
+      "w": 0.637,
+      "h": 0.09,
+      "pt": 44,
+      "center": true
+    }
+  },
+  "body": {
+    "title_idx": 0,
+    "text_idx": 1,
+    "title_pt": 48,
+    "text_w": 0.48,
+    "fig_x": 0.54,
+    "fig_y": 0.19,
+    "fig_w": 0.4,
+    "text_bottom": 0.87
+  },
+  "ending": {
+    "title_idx": 0,
+    "phrase": "谢  谢",
+    "pt": 60
+  },
+  "plan": [
+    "cover",
+    "toc",
+    "sect",
+    "body",
+    "body",
+    "sect",
+    "body",
+    "body",
+    "sect",
+    "body",
+    "body",
+    "body",
+    "ending"
+  ],
+  "clear_layout_texts": {
+    "sect": [
+      "01"
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "_note": "红1 / 4 红色学术风简约答辩模板1 — 版式依据空版式探针实测：L0 艺术在 0-15% 与 65-90%；L1 目录艺术在 0-40%；L2 节标题空带 40-60%；L3 致谢不写字；L4 正文为母版白底（装饰数 0，设计来自母版）。",
+  "layouts": {
+    "cover": 0,
+    "toc": 1,
+    "sect": 2,
+    "body": 4,
+    "ending": 3
+  },
+  "font": "思源黑体 CN",
+  "title_pt": 72,
+  "sect_pt": 48,
+  "toc_pt": 42,
+  "body_pt": 42,
+  "meta_pt": 24,
+  "cover": {
+    "title_idx": 0,
+    "extra": {
+      "13": "汇报人：XXX",
+      "14": "2026.11"
+    }
+  },
+  "toc": {
+    "x": 0.12,
+    "y": 0.44,
+    "w": 0.66,
+    "step": 0.115,
+    "h": 0.1
+  },
+  "sect": {
+    "title_idx": 0,
+    "part_idx": 13
+  },
+  "body": {
+    "title_idx": 0,
+    "text_idx": 1,
+    "title_pt": 48,
+    "text_w": 0.48,
+    "fig_x": 0.54,
+    "fig_y": 0.2267,
+    "fig_w": 0.4
+  },
+  "ending": {
+    "text": false
+  },
+  "plan": [
+    "cover",
+    "toc",
+    "sect",
+    "body",
+    "body",
+    "sect",
+    "body",
+    "body",
+    "sect",
+    "body",
+    "body",
+    "body",
+    "ending"
+  ]
+}

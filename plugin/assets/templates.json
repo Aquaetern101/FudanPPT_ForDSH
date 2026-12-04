@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "note": "模板清单：profile 对应 engine/build_deck.py 的版式配置；keywords 用于下一步「文风关键词 → 模板推荐」。 | 第二批正式模板 = FudanPPT第二批母版修正版 的 6 套（profile=master，走 engine/build_master.py） | 本发布版只含第一批 8 套；第二批 b2-1…b2-6 的对应关系见 SECOND-BATCH.md，模板文件需另配 FudanPPT第二批母版修正版 目录。",
+  "version": "0.1.1",
+  "note": " | 模板与插件同仓库，放在 FudanPPT_ForDSH_templates/ 子目录；raw 指向该路径，按需下载单套。状态：ready 可推荐，held 暂停（不打包、不推荐）。",
   "templates": [
     {
       "id": "meeting",
@@ -20,9 +20,13 @@
         "深蓝",
         "边框",
         "组会",
-        "评审"
+        "评审",
+        "开题",
+        "中期"
       ],
-      "notes": "浅灰面板 #E7E6E6 + 深蓝细边框；校徽在版式层，标题已避让（详见模板笔记-会议16x9）"
+      "notes": "浅灰面板 #E7E6E6 + 深蓝细边框；校徽在版式层，标题已避让（详见模板笔记-会议16x9）",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/%E5%A4%8D%E6%97%A6%E7%AE%80%E7%BA%A6-%E4%BC%9A%E8%AE%AE16%EF%BC%9A9.pptx",
+      "canvas": "13.333x7.5"
     },
     {
       "id": "crown",
@@ -41,9 +45,13 @@
         "风景",
         "稳重",
         "论文",
-        "课题组"
+        "课题组",
+        "结题",
+        "奖学金"
       ],
-      "notes": "整页风景图作底，底部深色带；出处压色带用白字"
+      "notes": "整页风景图作底，底部深色带；出处压色带用白字",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/%E5%A4%8D%E6%97%A6%E9%A3%8E%E6%99%AF%28%E6%97%A5%E5%86%95%29-%E7%BB%BF16%EF%BC%9A9.pptx",
+      "canvas": "13.333x7.5"
     },
     {
       "id": "motto",
@@ -61,9 +69,15 @@
         "致辞",
         "思政",
         "庄重",
-        "历史"
+        "历史",
+        "校史",
+        "纪念",
+        "学术",
+        "课堂"
       ],
-      "notes": "红色主调，底部深色带；适合仪式性场合"
+      "notes": "红色主调，底部深色带；适合仪式性场合",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/%E5%A4%8D%E6%97%A6%E9%A3%8E%E6%99%AF%28%E6%A0%A1%E8%AE%AD%E5%A2%99%29-%E7%BA%A216%EF%BC%9A9.pptx",
+      "canvas": "13.333x7.5"
     },
     {
       "id": "jiangwan",
@@ -81,9 +95,13 @@
         "招聘",
         "宣讲",
         "高级",
-        "沉稳"
+        "沉稳",
+        "招商",
+        "发布会"
       ],
-      "notes": "深色底 + 暖色强调，对比强"
+      "notes": "深色底 + 暖色强调，对比强",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/%E5%A4%8D%E6%97%A6%E9%A3%8E%E6%99%AF%28%E6%B1%9F%E6%B9%BE%E6%A0%A1%E5%8C%BA%29-%E9%BB%9116%EF%BC%9A9.pptx",
+      "canvas": "13.333x7.5"
     },
     {
       "id": "xianghuitang",
@@ -100,9 +118,15 @@
         "蓝色",
         "校史",
         "分享会",
-        "清新"
+        "清新",
+        "沙龙",
+        "读书会",
+        "学术",
+        "课堂"
       ],
-      "notes": "蓝调风景底，适合人文社科分享"
+      "notes": "蓝调风景底，适合人文社科分享",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/%E5%A4%8D%E6%97%A6%E9%A3%8E%E6%99%AF%28%E7%9B%B8%E8%BE%89%E5%A0%82%29-%E8%93%9D16%EF%BC%9A9.pptx",
+      "canvas": "13.333x7.5"
     },
     {
       "id": "laoxiaomen",
@@ -119,9 +143,15 @@
         "纪念",
         "回顾",
         "总结",
-        "温情"
+        "温情",
+        "毕业",
+        "合影",
+        "学术",
+        "课堂"
       ],
-      "notes": "紫调，适合年度总结、纪念性内容"
+      "notes": "紫调，适合年度总结、纪念性内容",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/%E5%A4%8D%E6%97%A6%E9%A3%8E%E6%99%AF%28%E8%80%81%E6%A0%A1%E9%97%A8%29-%E7%B4%AB16%EF%BC%9A9.pptx",
+      "canvas": "13.333x7.5"
     },
     {
       "id": "tpl01",
@@ -139,9 +169,13 @@
         "路演",
         "创新",
         "创业",
-        "活泼"
+        "活泼",
+        "比赛",
+        "pitch"
       ],
-      "notes": "四块斜切色块；标题沿用版式原位。副标题/出处仍会伸进色块，待定"
+      "notes": "四块斜切色块；标题沿用版式原位。副标题/出处仍会伸进色块，待定",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/%E5%A4%8D%E6%97%A6%E6%A8%A1%E6%9D%BF-01.pptx",
+      "canvas": "13.333x7.5"
     },
     {
       "id": "jianyue",
@@ -156,9 +190,144 @@
         "4:3",
         "旧投影",
         "教室",
-        "板书"
+        "板书",
+        "老设备"
       ],
-      "notes": "4:3 暂缓：窄栏条形图与小标题排版尚未解决"
+      "notes": "4:3 暂缓：窄栏条形图与小标题排版尚未解决",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/%E5%A4%8D%E6%97%A6%E7%AE%80%E7%BA%A6-%E8%93%9D4%EF%BC%9A3.pptx",
+      "canvas": "10x7.5"
+    },
+    {
+      "id": "b2-1",
+      "name": "第二批-棕色学术",
+      "profile": "master",
+      "file": "FudanPPT第二批母版修正版/1 棕色学术风简约答辩模板.pptx",
+      "ratio": "16:9",
+      "series": "T09 棕",
+      "ref": "refs/batch2m-b2-1.png",
+      "status": "held",
+      "keywords": [
+        "学术",
+        "答辩",
+        "棕色",
+        "稳重",
+        "论文",
+        "课题组"
+      ],
+      "notes": "版式被改坏过，暂不发布；关键词保留，不参与推荐",
+      "canvas": "20x11.25",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/FudanPPT%E7%AC%AC%E4%BA%8C%E6%89%B9%E6%AF%8D%E7%89%88%E4%BF%AE%E6%AD%A3%E7%89%88/1%20%E6%A3%95%E8%89%B2%E5%AD%A6%E6%9C%AF%E9%A3%8E%E7%AE%80%E7%BA%A6%E7%AD%94%E8%BE%A9%E6%A8%A1%E6%9D%BF.pptx"
+    },
+    {
+      "id": "b2-2",
+      "name": "第二批-晚霞江湾",
+      "profile": "master",
+      "file": "FudanPPT第二批母版修正版/1_复旦大学江湾校区梦幻晚霞主题模板.pptx",
+      "ratio": "16:9",
+      "series": "T08 晚霞",
+      "ref": "refs/batch2m-b2-2.png",
+      "status": "ready",
+      "keywords": [
+        "校庆",
+        "复旦",
+        "晚霞",
+        "风景",
+        "抒情",
+        "文艺",
+        "科普",
+        "毕业",
+        "纪念"
+      ],
+      "notes": "画布 10.00x5.62；版式 15 个（带装饰 6）；字体 思源黑体 CN Bold、思源黑体 CN Heavy；标题 80.0 pt / 正文见 spec",
+      "canvas": "10x5.625",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/FudanPPT%E7%AC%AC%E4%BA%8C%E6%89%B9%E6%AF%8D%E7%89%88%E4%BF%AE%E6%AD%A3%E7%89%88/1_%E5%A4%8D%E6%97%A6%E5%A4%A7%E5%AD%A6%E6%B1%9F%E6%B9%BE%E6%A0%A1%E5%8C%BA%E6%A2%A6%E5%B9%BB%E6%99%9A%E9%9C%9E%E4%B8%BB%E9%A2%98%E6%A8%A1%E6%9D%BF.pptx"
+    },
+    {
+      "id": "b2-3",
+      "name": "第二批-深蓝课堂",
+      "profile": "master",
+      "file": "FudanPPT第二批母版修正版/2 深蓝色简约课堂汇报模板.pptx",
+      "ratio": "16:9",
+      "series": "T09 深蓝",
+      "ref": "refs/batch2m-b2-3.png",
+      "status": "ready",
+      "keywords": [
+        "课堂",
+        "汇报",
+        "深蓝",
+        "简洁",
+        "文艺",
+        "科普",
+        "组会",
+        "课程"
+      ],
+      "notes": "画布 20.00x11.25；版式 12 个（带装饰 4）；字体 思源黑体 2 Bold、思源黑体 2；标题 171.25 pt / 正文见 spec",
+      "canvas": "20x11.25",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/FudanPPT%E7%AC%AC%E4%BA%8C%E6%89%B9%E6%AF%8D%E7%89%88%E4%BF%AE%E6%AD%A3%E7%89%88/2%20%E6%B7%B1%E8%93%9D%E8%89%B2%E7%AE%80%E7%BA%A6%E8%AF%BE%E5%A0%82%E6%B1%87%E6%8A%A5%E6%A8%A1%E6%9D%BF.pptx"
+    },
+    {
+      "id": "b2-4",
+      "name": "第二批-红色党建",
+      "profile": "master",
+      "file": "FudanPPT第二批母版修正版/2_复旦大学江湾校区红色党建主题模板.pptx",
+      "ratio": "16:9",
+      "series": "T01 党建红",
+      "ref": "refs/batch2m-b2-4.png",
+      "status": "ready",
+      "keywords": [
+        "党建",
+        "红色",
+        "思政",
+        "庄重",
+        "支部",
+        "学习会"
+      ],
+      "notes": "画布 20.00x11.25；版式 14 个（带装饰 4）；字体 方正小标宋简体、黑体；标题 251.1 pt / 正文见 spec",
+      "canvas": "20x11.25",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/FudanPPT%E7%AC%AC%E4%BA%8C%E6%89%B9%E6%AF%8D%E7%89%88%E4%BF%AE%E6%AD%A3%E7%89%88/2_%E5%A4%8D%E6%97%A6%E5%A4%A7%E5%AD%A6%E6%B1%9F%E6%B9%BE%E6%A0%A1%E5%8C%BA%E7%BA%A2%E8%89%B2%E5%85%9A%E5%BB%BA%E4%B8%BB%E9%A2%98%E6%A8%A1%E6%9D%BF.pptx"
+    },
+    {
+      "id": "b2-5",
+      "name": "第二批-红色学术",
+      "profile": "master",
+      "file": "FudanPPT第二批母版修正版/4 红色学术风简约答辩模板1.pptx",
+      "ratio": "16:9",
+      "series": "T04 红",
+      "ref": "refs/batch2m-b2-5.png",
+      "status": "ready",
+      "keywords": [
+        "学术",
+        "答辩",
+        "红色",
+        "评审",
+        "开题",
+        "中期"
+      ],
+      "notes": "画布 20.00x11.25；版式 13 个（带装饰 4）；字体 思源黑体 2 Bold、思源黑体 2；标题 122.0 pt / 正文见 spec",
+      "canvas": "20x11.25",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/FudanPPT%E7%AC%AC%E4%BA%8C%E6%89%B9%E6%AF%8D%E7%89%88%E4%BF%AE%E6%AD%A3%E7%89%88/4%20%E7%BA%A2%E8%89%B2%E5%AD%A6%E6%9C%AF%E9%A3%8E%E7%AE%80%E7%BA%A6%E7%AD%94%E8%BE%A9%E6%A8%A1%E6%9D%BF1.pptx"
+    },
+    {
+      "id": "b2-6",
+      "name": "第二批-蓝色简约",
+      "profile": "master",
+      "file": "FudanPPT第二批母版修正版/4_复旦大学江湾校区蓝色简约主题模板.pptx",
+      "ratio": "16:9",
+      "series": "T04 蓝",
+      "ref": "refs/batch2m-b2-6.png",
+      "status": "ready",
+      "keywords": [
+        "简约",
+        "蓝色",
+        "答辩",
+        "汇报",
+        "学术",
+        "通用",
+        "课堂"
+      ],
+      "notes": "画布 13.33x7.50；版式 20 个（带装饰 3）；字体 方正正大黑简体、思源宋体 CN Heavy；标题 115.0 pt / 正文见 spec",
+      "canvas": "13.333x7.5",
+      "raw": "https://raw.githubusercontent.com/Aquaetern101/FudanPPT_ForDSH/main/FudanPPT_ForDSH_templates/FudanPPT%E7%AC%AC%E4%BA%8C%E6%89%B9%E6%AF%8D%E7%89%88%E4%BF%AE%E6%AD%A3%E7%89%88/4_%E5%A4%8D%E6%97%A6%E5%A4%A7%E5%AD%A6%E6%B1%9F%E6%B9%BE%E6%A0%A1%E5%8C%BA%E8%93%9D%E8%89%B2%E7%AE%80%E7%BA%A6%E4%B8%BB%E9%A2%98%E6%A8%A1%E6%9D%BF.pptx"
     }
   ]
 }

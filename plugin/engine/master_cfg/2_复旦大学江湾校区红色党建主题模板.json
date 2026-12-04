@@ -1,0 +1,17 @@
+{
+  "_note": "党建 / 2_复旦大学江湾校区红色党建主题模板 — 画布 20.00x11.25in。实测：L0 封面亮度121(深底，白字)；L1 目录第0带97、末带43是深色横条，左半169右半224(图案在左、空白在右)；L2 小标题页整页亮度52(近黑)，标题框 3.90,4.21 12.20x1.47，用黄色 FFB535（色卡 T01 黄）与深底拉开；L3 封底深底不写字；L4 正文周边 242-244 白区，标题 1.00,1.00 正文 1.00,2.44。L5-L13 渲染与 L4 完全一致（共享母版背景），不用。",
+  "layouts": { "cover": 0, "toc": 1, "sect": 2, "body": 4, "ending": 3 },
+  "font": "思源黑体 CN",
+  "title_pt": 72,
+  "sect_pt": 48,
+  "toc_pt": 42,
+  "body_pt": 42,
+  "meta_pt": 24,
+  "cover": { "title_idx": 0, "color": "FFFFFF", "extra": { "13": "汇报人：XXX" } },
+  "toc": { "x": 0.44, "y": 0.12, "w": 0.52, "step": 0.13, "h": 0.10 },
+  "sect": { "title_idx": 0, "color": "FFB535", "number_in_title": true },
+  "body": { "title_idx": 0, "text_idx": 1, "title_pt": 48, "text_w": 0.48,
+            "text_bottom": 0.90, "fig_x": 0.54, "fig_y": 0.19, "fig_w": 0.40 },
+  "ending": { "text": false },
+  "plan": ["cover", "toc", "sect", "body", "body", "sect", "body", "body", "sect", "body", "body", "body", "ending"]
+}

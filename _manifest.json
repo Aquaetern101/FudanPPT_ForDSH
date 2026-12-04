@@ -1,18 +1,400 @@
 {
-  "version": "v0.1.0",
-  "plugin_mb": 1.19,
-  "templates_mb": 67.9,
-  "note": "plugin/ 是可独立安装的包；templates/ 按需单套下载，不随插件安装。",
-  "templates": [
-    "README.md",
-    "可编辑的图表模板.pptx",
-    "复旦模板-01.pptx",
-    "复旦简约-会议16：9.pptx",
-    "复旦简约-蓝4：3.pptx",
-    "复旦风景(日冕)-绿16：9.pptx",
-    "复旦风景(校训墙)-红16：9.pptx",
-    "复旦风景(江湾校区)-黑16：9.pptx",
-    "复旦风景(相辉堂)-蓝16：9.pptx",
-    "复旦风景(老校门)-紫16：9.pptx"
+  "name": "@local/fudan-dppt",
+  "version": "0.1.1",
+  "built": "2026-12-04",
+  "templates_ready": 9,
+  "templates_held": [
+    "b2-1",
+    "jianyue"
+  ],
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 162
+    },
+    {
+      "path": "README.md",
+      "bytes": 9452
+    },
+    {
+      "path": "SECOND-BATCH.md",
+      "bytes": 2445
+    },
+    {
+      "path": "plugin/cordis.patch.yml",
+      "bytes": 80
+    },
+    {
+      "path": "plugin/figures-tool.js",
+      "bytes": 6262
+    },
+    {
+      "path": "plugin/icon.svg",
+      "bytes": 763
+    },
+    {
+      "path": "plugin/index.js",
+      "bytes": 15135
+    },
+    {
+      "path": "plugin/package.json",
+      "bytes": 705
+    },
+    {
+      "path": "plugin/README.md",
+      "bytes": 3082
+    },
+    {
+      "path": "plugin/review-tools.js",
+      "bytes": 4656
+    },
+    {
+      "path": "plugin/assets/templates.json",
+      "bytes": 12273
+    },
+    {
+      "path": "plugin/assets/refs/batch2m-b2-1.png",
+      "bytes": 257528
+    },
+    {
+      "path": "plugin/assets/refs/batch2m-b2-2.png",
+      "bytes": 894118
+    },
+    {
+      "path": "plugin/assets/refs/batch2m-b2-3.png",
+      "bytes": 230404
+    },
+    {
+      "path": "plugin/assets/refs/batch2m-b2-4.png",
+      "bytes": 583965
+    },
+    {
+      "path": "plugin/assets/refs/batch2m-b2-5.png",
+      "bytes": 219025
+    },
+    {
+      "path": "plugin/assets/refs/batch2m-b2-6.png",
+      "bytes": 460850
+    },
+    {
+      "path": "plugin/assets/refs/crown.png",
+      "bytes": 134316
+    },
+    {
+      "path": "plugin/assets/refs/jiangwan.png",
+      "bytes": 132465
+    },
+    {
+      "path": "plugin/assets/refs/jianyue.png",
+      "bytes": 109640
+    },
+    {
+      "path": "plugin/assets/refs/laoxiaomen.png",
+      "bytes": 131616
+    },
+    {
+      "path": "plugin/assets/refs/meeting.png",
+      "bytes": 164896
+    },
+    {
+      "path": "plugin/assets/refs/motto.png",
+      "bytes": 132191
+    },
+    {
+      "path": "plugin/assets/refs/tpl01.png",
+      "bytes": 142236
+    },
+    {
+      "path": "plugin/assets/refs/xianghuitang.png",
+      "bytes": 133473
+    },
+    {
+      "path": "plugin/engine/build_deck.py",
+      "bytes": 54839
+    },
+    {
+      "path": "plugin/engine/build_master.py",
+      "bytes": 14173
+    },
+    {
+      "path": "plugin/engine/build_master.v1.py",
+      "bytes": 10985
+    },
+    {
+      "path": "plugin/engine/extract_figures.py",
+      "bytes": 10963
+    },
+    {
+      "path": "plugin/engine/make_outline.py",
+      "bytes": 12264
+    },
+    {
+      "path": "plugin/engine/make_preview.py",
+      "bytes": 2168
+    },
+    {
+      "path": "plugin/engine/plot_chart.R",
+      "bytes": 2020
+    },
+    {
+      "path": "plugin/engine/prepare_template.py",
+      "bytes": 9651
+    },
+    {
+      "path": "plugin/engine/render_deck.ps1",
+      "bytes": 1303
+    },
+    {
+      "path": "plugin/engine/review_deck.py",
+      "bytes": 16504
+    },
+    {
+      "path": "plugin/engine/slides-sciadv.json",
+      "bytes": 9436
+    },
+    {
+      "path": "plugin/engine/_patch_auto.py",
+      "bytes": 2117
+    },
+    {
+      "path": "plugin/engine/_patch_autoprepare.py",
+      "bytes": 3456
+    },
+    {
+      "path": "plugin/engine/_patch_bg_csld.py",
+      "bytes": 1039
+    },
+    {
+      "path": "plugin/engine/_patch_cx.py",
+      "bytes": 887
+    },
+    {
+      "path": "plugin/engine/_patch_dangling.py",
+      "bytes": 2677
+    },
+    {
+      "path": "plugin/engine/_patch_doctype.py",
+      "bytes": 4688
+    },
+    {
+      "path": "plugin/engine/_patch_layoutidx.py",
+      "bytes": 633
+    },
+    {
+      "path": "plugin/engine/_patch_layoutpin.py",
+      "bytes": 943
+    },
+    {
+      "path": "plugin/engine/_patch_ns.py",
+      "bytes": 470
+    },
+    {
+      "path": "plugin/engine/_patch_pick.py",
+      "bytes": 950
+    },
+    {
+      "path": "plugin/engine/_patch_pick2.py",
+      "bytes": 1351
+    },
+    {
+      "path": "plugin/engine/_patch_pick3.py",
+      "bytes": 1807
+    },
+    {
+      "path": "plugin/engine/_patch_pic_addpicture.py",
+      "bytes": 1505
+    },
+    {
+      "path": "plugin/engine/_patch_prepare_fix.py",
+      "bytes": 2646
+    },
+    {
+      "path": "plugin/engine/_patch_prepare_frames.py",
+      "bytes": 1167
+    },
+    {
+      "path": "plugin/engine/_patch_probe.py",
+      "bytes": 1557
+    },
+    {
+      "path": "plugin/engine/_patch_relmap.py",
+      "bytes": 1902
+    },
+    {
+      "path": "plugin/engine/_patch_review_bgimage.py",
+      "bytes": 2123
+    },
+    {
+      "path": "plugin/engine/_patch_review_fill.py",
+      "bytes": 2082
+    },
+    {
+      "path": "plugin/engine/_patch_review_noise.py",
+      "bytes": 2459
+    },
+    {
+      "path": "plugin/engine/_patch_single_layout.py",
+      "bytes": 4586
+    },
+    {
+      "path": "plugin/engine/_patch_stamp_ids.py",
+      "bytes": 1471
+    },
+    {
+      "path": "plugin/engine/色卡.json",
+      "bytes": 5772
+    },
+    {
+      "path": "plugin/engine/figs/fig1ab_p3.png",
+      "bytes": 312926
+    },
+    {
+      "path": "plugin/engine/figs/fig1cd_p3.png",
+      "bytes": 284402
+    },
+    {
+      "path": "plugin/engine/figs/fig2rescue_p5.png",
+      "bytes": 129704
+    },
+    {
+      "path": "plugin/engine/figs/fig3_p7_r1c1.png",
+      "bytes": 36701
+    },
+    {
+      "path": "plugin/engine/figs/fig3_p7_r1c2.png",
+      "bytes": 26998
+    },
+    {
+      "path": "plugin/engine/figs/fig3_p7_r1c3.png",
+      "bytes": 36842
+    },
+    {
+      "path": "plugin/engine/figs/fig3_p7_r1c4.png",
+      "bytes": 34227
+    },
+    {
+      "path": "plugin/engine/figs/fig3_p7_r2c1.png",
+      "bytes": 44923
+    },
+    {
+      "path": "plugin/engine/figs/fig3_p7_r2c2.png",
+      "bytes": 37869
+    },
+    {
+      "path": "plugin/engine/figs/fig3_p7_r2c3.png",
+      "bytes": 41935
+    },
+    {
+      "path": "plugin/engine/figs/fig3_p7_r2c4.png",
+      "bytes": 42115
+    },
+    {
+      "path": "plugin/engine/figs/fig_p3.png",
+      "bytes": 588145
+    },
+    {
+      "path": "plugin/engine/figs/fig_p5.png",
+      "bytes": 855727
+    },
+    {
+      "path": "plugin/engine/figs/fig_p6.png",
+      "bytes": 664220
+    },
+    {
+      "path": "plugin/engine/figs/fig_p7.png",
+      "bytes": 555189
+    },
+    {
+      "path": "plugin/engine/figs/fig_p9.png",
+      "bytes": 516802
+    },
+    {
+      "path": "plugin/engine/master_cfg/1_复旦大学江湾校区梦幻晚霞主题模板.json",
+      "bytes": 2091
+    },
+    {
+      "path": "plugin/engine/master_cfg/2 深蓝色简约课堂汇报模板.json",
+      "bytes": 1908
+    },
+    {
+      "path": "plugin/engine/master_cfg/2_复旦大学江湾校区红色党建主题模板.json",
+      "bytes": 1265
+    },
+    {
+      "path": "plugin/engine/master_cfg/4 红色学术风简约答辩模板1.json",
+      "bytes": 1169
+    },
+    {
+      "path": "plugin/engine/master_cfg/4_复旦大学江湾校区蓝色简约主题模板.json",
+      "bytes": 1935
+    },
+    {
+      "path": "plugin/engine/__pycache__/build_deck.cpython-312.pyc",
+      "bytes": 89284
+    },
+    {
+      "path": "plugin/engine/__pycache__/build_master.cpython-312.pyc",
+      "bytes": 19274
+    },
+    {
+      "path": "plugin/engine/__pycache__/extract_figures.cpython-312.pyc",
+      "bytes": 16664
+    },
+    {
+      "path": "plugin/engine/__pycache__/prepare_template.cpython-312.pyc",
+      "bytes": 17820
+    },
+    {
+      "path": "plugin/engine/__pycache__/review_deck.cpython-312.pyc",
+      "bytes": 18142
+    },
+    {
+      "path": "plugin/locale/en.json",
+      "bytes": 411
+    },
+    {
+      "path": "plugin/locale/zh.json",
+      "bytes": 390
+    },
+    {
+      "path": "templates/README.md",
+      "bytes": 1619
+    },
+    {
+      "path": "templates/可编辑的图表模板.pptx",
+      "bytes": 1280956
+    },
+    {
+      "path": "templates/复旦模板-01.pptx",
+      "bytes": 26105162
+    },
+    {
+      "path": "templates/复旦简约-会议16：9.pptx",
+      "bytes": 201964
+    },
+    {
+      "path": "templates/复旦简约-蓝4：3.pptx",
+      "bytes": 4343995
+    },
+    {
+      "path": "templates/复旦风景(日冕)-绿16：9.pptx",
+      "bytes": 19403776
+    },
+    {
+      "path": "templates/复旦风景(校训墙)-红16：9.pptx",
+      "bytes": 5341155
+    },
+    {
+      "path": "templates/复旦风景(江湾校区)-黑16：9.pptx",
+      "bytes": 8457494
+    },
+    {
+      "path": "templates/复旦风景(相辉堂)-蓝16：9.pptx",
+      "bytes": 2393513
+    },
+    {
+      "path": "templates/复旦风景(老校门)-紫16：9.pptx",
+      "bytes": 3680094
+    }
   ]
 }

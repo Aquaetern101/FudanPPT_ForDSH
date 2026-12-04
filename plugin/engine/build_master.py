@@ -1,203 +1,288 @@
 # -*- coding: utf-8 -*-
-"""母版模式出稿：只认版式与占位符，不搬设计、不估坐标。
+"""母版模式出稿器 v2：按"每套一份配置"排 13 页。
 
-用法：
-  python build_master.py --template <pptx> --out <pptx> [--slides <json>]
+配置放 engine/master_cfg/<模板文件名>.json：
+{
+  "layouts": {"cover": 0, "toc": 1, "sect": 2, "body": 4, "ending": 3},
+  "font": "思源黑体 CN",
+  "title_pt": 46, "sect_pt": 44, "toc_pt": 40, "body_pt": 36, "meta_pt": 14,
+  "cover": {"title_idx": 0, "extra": {"13": "汇报人：XXX", "14": "2026.11"}},
+  "toc": {"x": 0.12, "y": 0.44, "w": 0.66, "step": 0.115, "h": 0.10},
+  "sect": {"title_idx": 0, "part_idx": 13},
+  "body": {"title_idx": 0, "text_idx": 1, "text_w": 0.48,
+           "fig_x": 0.54, "fig_y": 2.55, "fig_w": 0.40},
+  "ending": {"text": false},
+  "plan": ["cover","toc","sect","body","body","sect","body","body","sect","body","body","body","ending"]
+}
+比例字段都是占画布的比值（x/w 对宽，y/h/step/fig_y 对高，fig_x/fig_w 对宽）。
 
-产出一份"模板样张"（5 页）：封面 → 目录 → 章节页 → 正文页 → 封底。
-页面内容取 --slides 里的题目/副题与四个小节名；缺省用内置示例。
-
-排版来源（每个模板各自量）：
-- 标题盒、正文盒：从该模板自己的幻灯片里量（最宽的标题文本块 + 其下方文本块的并集）
-- 标题字级、正文字级、字体：取该模板里对应文本 run 的字号/字体
-- 设计：只用带装饰的版式，文字一律写进版式占位符；没有占位符时才用上面量到的盒子补文本框
+没配置时报错，并在提示里给出该写哪个文件——不再猜。
 """
 import argparse
-import glob
 import json
 import os
-import statistics
 import sys
 
 from lxml import etree
 from pptx import Presentation
 from pptx.util import Emu, Pt
+from pptx.dml.color import RGBColor
 
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+HERE = os.path.dirname(os.path.abspath(__file__))
+CFG_DIR = os.path.join(HERE, "master_cfg")
+
+TOC = ["研究起点", "建库流程", "筛选结果", "适用边界"]
+SECTS = ["研究起点", "建库流程", "筛选结果"]
+BODY = [
+    ("相似性搜索的边界", "BLAST 只命中 85 条，够不着远缘组合。",
+     "组合空间达 10¹⁴，同源索引在这里失效；深度突变扫描能给出逐位点功能分数，可以拿它排序。", None),
+    ("逐位点功能分数", "1660 个单点替换的深度突变扫描。",
+     "实验只覆盖单点，组合效应测不到；把单点分数作位置先验、跨菌取最大适应度，才能外推到组合位点。", "fig_p3.png"),
+    ("用功能排序空间", "按 seed score 排序，高分位点建 6mer/10mer 查询。",
+     "同源检索按 identity 排序，与功能无关；高分位点落在外环与朝外 β 片层，与已知侵染决定区吻合。", "fig_p5.png"),
+    ("四步建库闭环", "把 10¹⁴ 的组合空间压到可合成的规模。",
+     "穷举不可行，只能按功能先验剪枝：61,017 个结构蛋白检索 3,411,506 个 6mer 与 166,210 个 10mer，得 19,109 条基序。", "fig_p6.png"),
+    ("一万九千条基序", "15,561 条 6mer 与 3,549 条 10mer，平均 5.28 个突变。",
+     "候选与天然序列差得远、功能未知；芯片合成整库、植入 T7 实测，才把「像不像」换成「能不能用」。", "fig_p7.png"),
+    ("实测筛出功能集", "92.3% 可检出，24.5% 至少在一个宿主有活性。",
+     "活性依赖宿主与条件；20 个宿主并行筛选，O121 在 0–2% NaCl 下可被救活。", "fig_p9.png"),
+    ("依赖实验底座", "功能先验把搜索从相似性推向可设计性。",
+     "没有逐位点功能分数，种子无从谈起；每换一个体系都要重建底座，迁移成本是主要约束。", None),
+]
 
 
-def set_font(run, name, size, bold=False):
+def set_font(run, size, bold=False, font=None):
     run.font.size = Pt(size)
     run.font.bold = bold
-    if name:
-        run.font.name = name
+    if font:
+        run.font.name = font
         rPr = run._r.get_or_add_rPr()
         for tag in ("ea", "cs"):
             el = rPr.find(A + tag)
             if el is None:
                 el = etree.SubElement(rPr, A + tag)
-            el.set("typeface", name)
+            el.set("typeface", font)
 
 
-def fit_size(lines, w_pt, h_pt, pt, floor=7):
-    size = pt
-    while size > floor:
-        per_line = max(1, int(w_pt / (size * 0.92)))
-        rows = sum(max(1, -(-len(s) // per_line)) for s in lines)
-        if rows * size * 1.30 <= h_pt:
-            return size
-        size -= 1
-    return floor
+def rgb(v):
+    if not v:
+        return None
+    v = str(v).lstrip("#").upper()
+    return RGBColor(int(v[0:2], 16), int(v[2:4], 16), int(v[4:6], 16))
 
 
-def put(shape, lines, pt, font, bold=False, floor=7):
+def put(shape, lines, pt, bold=False, font=None, color=None):
     if isinstance(lines, str):
-        lines = [lines]
+        lines = lines.split("\n")
     tf = shape.text_frame
     tf.word_wrap = True
-    size = fit_size(lines, shape.width / 12700.0, shape.height / 12700.0, pt, floor)
     for p in list(tf.paragraphs)[1:]:
         p._p.getparent().remove(p._p)
     for i, s in enumerate(lines):
         para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        for r in list(para.runs):            # 先清掉原有 run，否则重复写会拼在一起
+            r._r.getparent().remove(r._r)
         run = para.add_run()
         run.text = s
-        set_font(run, font, size, bold)
-    return size
+        set_font(run, pt, bold, font)
+        if color is not None:
+            run.font.color.rgb = color
 
 
-def textbox(slide, box, lines, pt, font, bold=False):
-    shp = slide.shapes.add_textbox(*[Emu(int(v * 914400)) for v in box])
-    put(shp, lines, pt, font, bold)
-    return shp
+def set_box(shape, x, y, w, h):
+    shape.left, shape.top = Emu(int(x * 914400)), Emu(int(y * 914400))
+    shape.width, shape.height = Emu(int(w * 914400)), Emu(int(h * 914400))
 
 
-def learn(prs):
-    SW, SH = prs.slide_width, prs.slide_height
-    cand_t, cand_b = [], []
-    for s in prs.slides:
-        for shp in s.shapes:
-            if not shp.has_text_frame or len(shp.text_frame.text.strip()) < 2:
-                continue
-            sz = font = None
-            for para in shp.text_frame.paragraphs:
-                for r in para.runs:
-                    if r.font.size and sz is None:
-                        sz = r.font.size.pt
-                    if r.font.name and font is None:
-                        font = r.font.name
-                if sz and font:
-                    break
-            item = (shp.left, shp.top, shp.width, shp.height, sz, shp.text_frame.text.strip(), font)
-            if shp.top < 0.36 * SH and shp.width > 0.42 * SW:
-                cand_t.append(item)
-            elif shp.width > 0.12 * SW:
-                cand_b.append(item)
-
-    def fmt(v):
-        return round(v / 914400, 2)
-
-    t = max((i for i in cand_t if i[4]), key=lambda i: i[2], default=None)
-    title_box = [fmt(t[0]), fmt(t[1]), fmt(t[2]), fmt(t[3])] if t else \
-        [fmt(0.06 * SW), fmt(0.08 * SH), fmt(0.88 * SW), fmt(0.14 * SH)]
-    title_pt = t[4] if t else 40
-    title_font = t[6] if (t and t[6] and not t[6].startswith("+")) else None
-
-    below = [i for i in cand_b if i[1] > (title_box[1] + title_box[3]) * 914400 * 0.8]
-    if below:
-        x0 = min(i[0] for i in below)
-        y0 = min(i[1] for i in below)
-        x1 = max(i[0] + i[2] for i in below)
-        y1 = max(i[1] + i[3] for i in below)
-        body_box = [fmt(x0), fmt(y0), fmt(x1 - x0), fmt(y1 - y0)]
-        sizes = [i[4] for i in below if i[4] and 10 <= i[4] <= 34]
-        body_pt = int(statistics.median(sizes)) if sizes else 18
-        # 正文字体取"正文区出现最多的字体"，避免把只有英文的字体（Abhaya Libre 等）当中文正文字体
-        freq = {}
-        for i in below:
-            if i[6] and not i[6].startswith("+"):
-                freq[i[6]] = freq.get(i[6], 0) + 1
-        body_font = max(freq.items(), key=lambda kv: kv[1])[0] if freq else None
-    else:
-        body_box = [title_box[0], title_box[1] + title_box[3] + 0.3,
-                    title_box[2], max(0.6, fmt(SH) - (title_box[1] + title_box[3]) - 0.9)]
-        body_pt, body_font = 18, None
-
-    fonts = {}
-    for s in prs.slides:
-        for shp in s.shapes:
-            if not shp.has_text_frame:
-                continue
-            for para in shp.text_frame.paragraphs:
-                for r in para.runs:
-                    if r.font.name:
-                        fonts[r.font.name] = fonts.get(r.font.name, 0) + 1
-    top_fonts = [f for f, _ in sorted(fonts.items(), key=lambda kv: -kv[1]) if not f.startswith("+")]
-    return {
-        "title_box": title_box, "title_pt": title_pt, "title_font": title_font or (top_fonts[0] if top_fonts else None),
-        "body_box": body_box, "body_pt": body_pt, "body_font": body_font or (top_fonts[0] if top_fonts else None),
-        "fonts": top_fonts[:4],
-    }
-
-
-def pick_layouts(prs):
-    lays = list(prs.slide_layouts)
-    deco = [sum(1 for sh in l.shapes if not sh.is_placeholder) for l in lays]
-
-    def find(keys):
-        best, score = None, -1
-        for i, l in enumerate(lays):
-            if deco[i] == 0:
-                continue
-            if keys and not any(k.lower() in (l.name or "").lower() for k in keys):
-                continue
-            if deco[i] > score:
-                best, score = i, deco[i]
-        return best
-
-    cover = find(["封面", "title slide", "标题幻灯片"])
-    if cover is None:
-        cover = max(range(len(lays)), key=lambda i: deco[i])
-    toc = find(["目录", "content"])
-    sect = find(["节标题", "小标题页", "section"])
-    content = find(["标题和内容", "自定义版式", "defause", "内容", "picture"])
-    if content is None:
-        content = sect if sect is not None else None
-    ending = find(["ending", "封底", "致谢"])
-    return {
-        "cover": cover,
-        "toc": toc if toc is not None else content if content is not None else cover,
-        "section": sect if sect is not None else cover,
-        "content": content if content is not None else cover,
-        "ending": ending if ending is not None else cover,
-    }, deco
-
-
-def ph_by_type(slide, types):
-    return [shp for shp in slide.shapes
-            if shp.is_placeholder and str(shp.placeholder_format.type).split()[0] in types]
+def tbox(slide, x, y, w, h):
+    return slide.shapes.add_textbox(Emu(int(x * 914400)), Emu(int(y * 914400)),
+                                    Emu(int(w * 914400)), Emu(int(h * 914400)))
 
 
 def drop_empty(slide):
-    for shp in list(slide.shapes):
-        if not shp.is_placeholder:
-            continue
-        if str(shp.shape_type).startswith("PICTURE"):
-            continue
-        if shp._element.find(".//" + A + "blip") is not None:
-            continue
-        if shp.has_text_frame and shp.text_frame.text.strip():
-            continue
-        shp._element.getparent().remove(shp._element)
+    for s in list(slide.shapes):
+        if s.is_placeholder and not (s.has_text_frame and s.text_frame.text.strip()) \
+                and s._element.find(".//" + A + "blip") is None \
+                and not str(s.shape_type).startswith("PICTURE"):
+            s._element.getparent().remove(s._element)
 
 
-def clear_slides(prs):
+def ph_by_idx(slide, idx):
+    for s in slide.shapes:
+        if s.is_placeholder and s.placeholder_format.idx == idx:
+            return s
+    return None
+
+
+def cfg_path(template):
+    stem = os.path.splitext(os.path.basename(template))[0]
+    return os.path.join(CFG_DIR, stem + ".json")
+
+
+def build(template, out, slides_json=None, figdir=None):
+    figdir = figdir or os.path.join(HERE, "figs")
+    p = cfg_path(template)
+    if not os.path.exists(p):
+        raise SystemExit("这套模板还没有配置，请写：%s" % p)
+    cfg = json.load(open(p, encoding="utf-8"))
+
+    prs = Presentation(template)
+    W, H = prs.slide_width / 914400, prs.slide_height / 914400
+    lays = list(prs.slide_layouts)
     for sld in list(prs.slides._sldIdLst):
         rid = sld.get(RID)
         if rid:
             prs.part.drop_rel(rid)
         prs.slides._sldIdLst.remove(sld)
+
+    L = cfg["layouts"]
+    # 版式里写死的文字（如节标题里的静态「01」）先清空，否则每页都长一样
+    for key, texts in (cfg.get("clear_layout_texts") or {}).items():
+        lay = lays[L[key]]
+        for shp in lay.shapes:
+            if shp.has_text_frame and shp.text_frame.text.strip() in texts:
+                for para in shp.text_frame.paragraphs:
+                    for run in para.runs:
+                        run.text = ""
+    plan = cfg.get("plan") or ["cover", "toc", "sect", "body", "ending"]
+    title = "深度突变扫描引导的宏基因组基序挖掘"
+    if slides_json and os.path.exists(slides_json):
+        try:
+            title = json.load(open(slides_json, encoding="utf-8")).get("deck", {}).get("title") or title
+        except Exception:
+            pass
+
+    font = cfg.get("font")
+    sec = bi = 0
+    for kind in plan:
+        s = prs.slides.add_slide(lays[L[kind]])
+
+        if kind == "cover":
+            cv = cfg.get("cover", {})
+            t = ph_by_idx(s, cv.get("title_idx", 0))
+            if t is not None:
+                put(t, title, cfg["title_pt"], True, font, rgb(cv.get("color")))
+            if cv.get("subtitle") and cv.get("subtitle_idx") is not None:
+                sub = ph_by_idx(s, cv["subtitle_idx"])
+                if sub is not None:
+                    put(sub, cv["subtitle"], cv.get("subtitle_pt", 20), False, font,
+                        rgb(cv.get("subtitle_color") or cv.get("color")))
+            for idx, txt in (cfg.get("cover", {}).get("extra") or {}).items():
+                shp = ph_by_idx(s, int(idx))
+                if shp is not None:
+                    put(shp, txt, cfg.get("meta_pt", 14), False, font)
+
+        elif kind == "toc":
+            toc = cfg["toc"]
+            for k, item in enumerate(TOC):
+                put(tbox(s, toc["x"] * W, (toc["y"] + k * toc["step"]) * H,
+                         toc["w"] * W, toc["h"] * H),
+                    "%02d    %s" % (k + 1, item), cfg["toc_pt"], False, font,
+                    rgb((cfg.get("toc") or {}).get("color")))
+
+        elif kind == "sect":
+            name = SECTS[min(sec, len(SECTS) - 1)]
+            sc = cfg.get("sect", {})
+            t = ph_by_idx(s, sc.get("title_idx", 0))
+            if t is not None:
+                if sc.get("number_in_title") and sc.get("part_idx") is None and not sc.get("part_box"):
+                    pass
+                put(t, name, cfg["sect_pt"], True, font, rgb(sc.get("color")))
+                if sc.get("title_dy"):                      # 只做竖直偏移，水平仍由版式决定
+                    set_box(t, t.left / 914400, t.top / 914400 + sc["title_dy"] * H,
+                            t.width / 914400, t.height / 914400)
+            pidx = cfg.get("sect", {}).get("part_idx")
+            if pidx is not None:
+                part = ph_by_idx(s, pidx)
+                if part is not None:
+                    put(part, str(sec + 1), cfg["sect_pt"], True, font, rgb(sc.get("color")))
+            elif cfg.get("sect", {}).get("part_box"):
+                pb = cfg["sect"]["part_box"]
+                shp = tbox(s, pb["x"] * W, pb["y"] * H, pb["w"] * W, pb["h"] * H)
+                put(shp, "%02d" % (sec + 1), pb.get("pt", cfg["sect_pt"]), True, font,
+                    rgb(sc.get("color")))
+                if pb.get("center"):
+                    from pptx.enum.text import PP_ALIGN
+                    for para in shp.text_frame.paragraphs:
+                        para.alignment = PP_ALIGN.CENTER
+            elif cfg.get("sect", {}).get("number_in_title") and t is not None:
+                put(t, "%02d   %s" % (sec + 1, name), cfg["sect_pt"], True, font,
+                    rgb(sc.get("color")))
+            sec += 1
+
+        elif kind == "body":
+            head, lead, para, fig = BODY[min(bi, len(BODY) - 1)]
+            bi += 1
+            b = cfg["body"]
+            if b.get("mode") == "custom":
+                # 版式没有可用的标题/正文占位符时，按配置比例自建三块文字
+                tw = b.get("text_w", 0.46) if fig else b.get("text_w_no_fig", 0.86)
+                col = rgb(b.get("color"))
+                for key, text, pt, bold in (("title_box", head, b.get("title_pt", cfg["title_pt"]), True),
+                                            ("lead_box", lead, b.get("lead_pt", 17), True),
+                                            ("rest_box", [para], b.get("rest_pt", 15), False)):
+                    bb = b[key]
+                    shp = tbox(s, bb["x"] * W, bb["y"] * H, tw * W, bb["h"] * H)
+                    put(shp, text, pt, bold, font, rgb(b.get("title_color")) if bold else col)
+                if fig and figdir:
+                    fp = os.path.join(figdir, fig)
+                    if os.path.exists(fp):
+                        from PIL import Image as _Img
+                        iw, ih = _Img.open(fp).size
+                        fw = b["fig_w"] * W
+                        fh = fw * ih / iw
+                        room = H - b["fig_y"] * H - 0.25
+                        if fh > room:
+                            fh = room
+                            fw = fh * iw / ih
+                        s.shapes.add_picture(fp, Emu(int(b["fig_x"] * W * 914400)),
+                                             Emu(int(b["fig_y"] * H * 914400)),
+                                             Emu(int(fw * 914400)), Emu(int(fh * 914400)))
+                drop_empty(s)
+                continue
+            t = ph_by_idx(s, b["title_idx"])
+            if t is not None:
+                put(t, head, b.get("title_pt", cfg["title_pt"] * 0.8), True, font)
+            body = ph_by_idx(s, b["text_idx"])
+            if body is not None:
+                x, y = body.left / 914400, body.top / 914400
+                w, h = body.width / 914400, body.height / 914400
+                new_w = b.get("text_w", 0.48) * W if fig else w
+                new_h = min(h, b["text_bottom"] * H - y) if b.get("text_bottom") else h
+                if (new_w, new_h) != (w, h):
+                    set_box(body, x, y, new_w, new_h)
+                put(body, [lead, "", para], cfg["body_pt"], False, font)
+            if fig and figdir:
+                fp = os.path.join(figdir, fig)
+                if os.path.exists(fp):
+                    from PIL import Image as _Img
+                    iw, ih = _Img.open(fp).size
+                    fw = b["fig_w"] * W
+                    fh = fw * ih / iw
+                    room = H - b["fig_y"] * H - 0.45      # 底部留白
+                    if fh > room:                          # 超高就按高度缩，不裁图
+                        fh = room
+                        fw = fh * iw / ih
+                    s.shapes.add_picture(fp, Emu(int(b["fig_x"] * W * 914400)),
+                                         Emu(int(b["fig_y"] * H * 914400)),
+                                         Emu(int(fw * 914400)), Emu(int(fh * 914400)))
+
+        else:
+            e = cfg.get("ending", {})
+            ph = ph_by_idx(s, e.get("title_idx", 0))
+            if e.get("phrase") and ph is not None:          # 用版式自带标题占位符
+                put(ph, e["phrase"], e.get("pt", cfg["sect_pt"]), True, font)
+            elif e.get("text"):
+                put(tbox(s, 0.2 * W, 0.42 * H, 0.6 * W, 0.14 * H), "敬请批评指正",
+                    cfg["title_pt"] * 0.8, True, font)
+
+        drop_empty(s)
+
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    prs.save(out)
+    print("saved %s slides %d (cfg %s)" % (out, len(prs.slides), os.path.basename(p)))
 
 
 def main():
@@ -205,85 +290,9 @@ def main():
     ap.add_argument("--template", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--slides")
-    args = ap.parse_args()
-
-    title = "深度突变扫描引导的宏基因组基序挖掘"
-    subtitle = "Meta-SIFT 在 T7 受体结合蛋白上的应用"
-    if args.slides and os.path.exists(args.slides):
-        try:
-            doc = json.load(open(args.slides, encoding="utf-8"))
-            deck = doc.get("deck", {})
-            title = deck.get("title") or title
-            subtitle = deck.get("subtitle") or subtitle
-        except Exception:
-            pass
-
-    prs = Presentation(args.template)
-    info = learn(prs)
-    picks, _ = pick_layouts(prs)
-    lays = list(prs.slide_layouts)
-    clear_slides(prs)
-
-    tf, bf = info["title_font"], info["body_font"]
-
-    def add(idx):
-        return prs.slides.add_slide(lays[idx])
-
-    def head(slide, text, ratio=1.0, bold=True):
-        ttl = ph_by_type(slide, ("CENTER_TITLE", "TITLE"))
-        pt = info["title_pt"] * ratio
-        if ttl:
-            put(ttl[0], text, pt, tf, bold)
-        else:
-            textbox(slide, info["title_box"], text, pt, tf, bold)
-
-    def body(slide, text):
-        got = ph_by_type(slide, ("BODY", "OBJECT", "SUBTITLE"))
-        if got:
-            put(got[0], text, info["body_pt"], bf)
-        else:
-            textbox(slide, info["body_box"], text, info["body_pt"], bf)
-
-    s = add(picks["cover"])
-    head(s, title)
-    body(s, subtitle)
-    drop_empty(s)
-
-    s = add(picks["toc"])
-    ents = ["空间有多大", "旧索引为何失效", "Meta-SIFT 怎么建库", "筛出来的是什么"]
-    bodies = ph_by_type(s, ("BODY", "OBJECT"))
-    if len(bodies) >= 4:
-        for shp, t in zip(bodies[:4], ents):
-            put(shp, t, info["body_pt"] + 6, bf)
-    else:
-        top = info["body_box"][1]
-        step = max(0.55, (info["title_box"][1] + info["body_box"][3] - top) / 4)
-        for i, t in enumerate(ents):
-            textbox(s, [info["title_box"][0], top + i * step, info["title_box"][2] * 0.92, step * 0.8],
-                    "%02d  %s" % (i + 1, t), info["body_pt"] + 4, bf)
-    drop_empty(s)
-
-    s = add(picks["section"])
-    head(s, "01  空间有多大", 0.8)
-    body(s, "6 个氨基酸的组合已达 6.4×10⁷，10 个位点是 10¹³ 量级，合计超过 10¹⁴。")
-    drop_empty(s)
-
-    s = add(picks["content"])
-    head(s, "以实验功能分数作搜索种子", 0.62)
-    body(s, "seed score 高的位点落在外环与朝外 β 片层，与已知侵染决定区吻合。\n"
-            "给序列空间按功能排序，而不是按同源程度排序。\n"
-            "结构蛋白命中显著多于非结构蛋白。")
-    drop_empty(s)
-
-    s = add(picks["ending"])
-    head(s, "敬请批评指正")
-    drop_empty(s)
-
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    prs.save(args.out)
-    print("saved %s slides %d" % (args.out, len(prs.slides)))
-    print("master: title %s pt/%s, body %s pt/%s, layouts %s" % (
-        info["title_pt"], tf, info["body_pt"], bf, picks))
+    ap.add_argument("--figdir")
+    a = ap.parse_args()
+    build(a.template, a.out, a.slides, a.figdir)
 
 
 if __name__ == "__main__":

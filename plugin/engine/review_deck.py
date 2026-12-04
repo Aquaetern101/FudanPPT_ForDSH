@@ -69,6 +69,130 @@ def luminance(rgb):
     return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
 
 
+# -*- coding: utf-8 -*-
+"""出稿后的四道校验 —— **建议模式**。
+
+按你的要求：成品正常交付，校验只返回「下一步修改意见」，不阻断、不自动改。
+（避免"校验不过 → 越改越奇怪"的死循环。）
+
+四道：
+  1 来源：配图是否来自 PDF 裁切（MD5 比对 figures.json）
+  2 几何：图/表与文字是否重叠；图文是否只按左右或上下排布
+  3 排版：字号是否在档、标题字数、重复文本、支撑句是否超过两行
+  4 对比：文字压在装饰/色块上时的对比度
+
+用法：
+  python review_deck.py <pptx>            # 建议模式，永远 exit 0
+  python review_deck.py <pptx> --strict   # CI 用：有问题 exit 2
+"""
+import hashlib
+import io
+import json
+import os
+import sys
+
+from pptx import Presentation
+from pptx.util import Emu
+
+FONT_SCALE = {11, 13, 16, 22, 28, 32, 34, 40, 48, 54}
+PICTURE = 13
+TABLE = 19
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MANIFEST = os.path.join(os.path.dirname(HERE), "02-build", "fig-crop", "figures.json")
+
+_IMG_CACHE = {}
+PNG_DIR = ""
+
+
+def _page_img(png_dir, page):
+    if not png_dir:
+        return None
+    if page in _IMG_CACHE:
+        return _IMG_CACHE[page]
+    try:
+        from PIL import Image
+        fn = os.path.join(png_dir, "p%02d.PNG" % page)
+        if not os.path.exists(fn):
+            fn = os.path.join(png_dir, "p%02d.png" % page)
+        im = Image.open(fn).convert("RGB") if os.path.exists(fn) else None
+    except Exception:
+        im = None
+    _IMG_CACHE[page] = im
+    return im
+
+
+def measured_contrast(png_dir, page, shape, fg):
+    """用渲染图实测文字与底色的对比度，比按形状填充色估算可靠。
+
+    形状的纯色填充会被透明叠加、渐变、艺术字遮住，估出来的 1.9:1 常常是假的；
+    直接取该文字框范围内的像素，把接近文字色的像素剔掉，剩下的中位色当底色。
+    """
+    im = _page_img(png_dir, page)
+    if im is None:
+        return None
+    try:
+        x1, y1, x2, y2 = text_extent(shape)
+        W, H = im.size
+        sw, sh = W / 13.333, H / 7.5          # 渲染图是按 1600x900 出的
+        box = (max(0, int(x1 / 914400 * sw)), max(0, int(y1 / 914400 * sh)),
+               min(W, int(x2 / 914400 * sw)), min(H, int(y2 / 914400 * sh)))
+        if box[2] - box[0] < 4 or box[3] - box[1] < 4:
+            return None
+        crop = im.crop(box)
+        px = list(crop.getdata())
+        def far(c):
+            return abs(c[0] - fg[0]) + abs(c[1] - fg[1]) + abs(c[2] - fg[2]) > 150
+        bg = [c for c in px if far(c)]
+        if len(bg) < 30:
+            return None
+        bg.sort(key=lambda c: c[0] + c[1] + c[2])
+        med = bg[len(bg) // 2]
+        return contrast(fg, med)
+    except Exception:
+        return None
+
+
+
+
+def md5(b):
+    return hashlib.md5(b).hexdigest()
+
+
+def load_crop_index(path):
+    if not os.path.exists(path):
+        return {}
+    with io.open(path, encoding="utf-8") as f:
+        m = json.load(f)
+    idx = {}
+    for e in m.get("entries", []):
+        p = e.get("file")
+        if p and os.path.exists(p):
+            with open(p, "rb") as fh:
+                idx[md5(fh.read())] = e
+    return idx
+
+
+def rect(sh):
+    return (sh.left, sh.top, sh.left + sh.width, sh.top + sh.height)
+
+
+def overlap(a, b):
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return 0.0
+    return (w * h) / 914400.0 / 914400.0
+
+
+def luminance(rgb):
+    def ch(v):
+        v = v / 255.0
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
 def contrast(c1, c2):
     l1, l2 = luminance(c1), luminance(c2)
     hi, lo = max(l1, l2), min(l1, l2)
@@ -99,8 +223,13 @@ def text_rgb(sh):
 
 
 def text_extent(sh):
-    """按文字实际渲染尺寸估算 bbox（顶对齐），避免把空白的框高算成遮挡。"""
-    x, y, w, h = rect(sh)
+    """按文字实际渲染尺寸估算 bbox（顶对齐），避免把空白的框高算成遮挡。
+
+    rect() 返回的是 (x1, y1, x2, y2)，这里必须按两点解包；早先当成 (x, y, w, h) 解，
+    会把右边界算成 x1+x2，凭空多出一倍宽，于是「图文重叠」全是误报。
+    """
+    x, y, x2, y2 = rect(sh)
+    w, h = x2 - x, y2 - y
     try:
         txt = sh.text_frame.text
     except Exception:
@@ -120,7 +249,7 @@ def text_extent(sh):
     if lines == 0:
         return (x, y, x + w, y + h)
     est_h = min(h, int(lines * size * spacing / 72.0 * 914400))
-    return (x, y, x + w, y + est_h)
+    return (x, y, x2, y + est_h)
 
 
 def rect_ink(sh):
@@ -219,18 +348,33 @@ def review(pptx):
                         add(i, "几何", "图文既非左右也非上下", "改成左图右文，或上图下文")
 
         # 3 排版
+        all_sizes = [r.font.size.pt / k for sh in texts
+                     for p in sh.text_frame.paragraphs for r in p.runs if r.font.size is not None]
+        slide_max = max(all_sizes) if all_sizes else 0
         for sh in texts:
             t = sh.text_frame.text.strip()
             if t in seen_text:
                 add(i, "排版", "与第 %d 页重复：「%s」" % (seen_text[t], t[:18]), "删掉重复文本")
             else:
                 seen_text[t] = i
+            # 小标题控制在 9 字内（正文页标题、章节页标题都算）
+            # 只查「整页最大的那档字」＝小标题；正文段与封面主标题都不受 9 字限制
+            big = [r for p in sh.text_frame.paragraphs for r in p.runs
+                   if r.font.size is not None and abs(r.font.size.pt / k - slide_max) < 0.5
+                   and 24 <= r.font.size.pt / k < 40]
+            if big:
+                body = "".join(r.text for r in big)
+                stripped = "".join(ch for ch in body if ch.strip() and not ch.isdigit())
+                if len(stripped) > 9:
+                    add(i, "排版", "小标题 %d 字，超过 9 字：" % len(stripped) + body[:14],
+                        "压到 9 字内，长句放正文首句")
             for p in sh.text_frame.paragraphs:
                 for r in p.runs:
                     if r.font.size is None:
                         continue
                     pt = int(round(r.font.size.pt / k))
-                    if pt not in FONT_SCALE:
+                    # 非 13.333in 画布要把字号折算回设计档位，折算会有不到 2pt 的取整误差
+                    if min(abs(pt - f) for f in FONT_SCALE) > 2:
                         add(i, "排版", "字号 %dpt 不在档位表" % pt, "回落到 11/13/16/22/28/32/48/54")
             if sh.is_placeholder and sh.placeholder_format.type in (1, 3) and len(t) > 34:
                 add(i, "排版", "标题 %d 字，超出 34 字上限" % len(t), "压成名词短语，或拆两页")
@@ -277,6 +421,9 @@ def review(pptx):
                 if not bg:
                     continue
                 ratio = contrast(fg, bg)
+                real = measured_contrast(PNG_DIR, i, ts, fg)
+                if real is not None:
+                    ratio = real              # 渲染图实测优先，避免按形状填充色误判
                 if ratio < 3.0:
                     add(i, "对比", "文字压「%s」仅 %.1f:1" % (d.name, ratio),
                         "文字收进白底，或改白色文字（≥4.5:1）")
@@ -288,6 +435,9 @@ def main():
         sys.exit("用法：python review_deck.py <pptx> [--strict]")
     pptx = sys.argv[1]
     strict = "--strict" in sys.argv
+    global PNG_DIR
+    if "--png" in sys.argv:
+        PNG_DIR = sys.argv[sys.argv.index("--png") + 1]
     items = review(pptx)
     print("=" * 60)
     print("校验结果：%s" % os.path.basename(pptx))

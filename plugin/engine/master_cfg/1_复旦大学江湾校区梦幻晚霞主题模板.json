@@ -1,0 +1,83 @@
+{
+  "_note": "晚霞 / 1_复旦大学江湾校区梦幻晚霞主题模板 — 画布只有 10.00x5.62in，字号按 13.333in 折算（÷0.75）：封面40(=53)、章节36(=48)、目录24(=32)、正文标题24(=32)、正文16.5(=22)。版式名：标题幻灯片0 / 目录1 / 小标题页2 / 正文3 / ending5。正文版式只有一个 idx10 BODY 占位符（0.72,0.31），没有标题框，所以用 custom 模式自建三块。章节页白字、标题上移 0.10H（你认可的那版做法）。 页面顺序按你认可那版：章节在 3/5/9。 修正：小标题页底色亮度 239（近白），白字看不见，改深色 1A1A1A；正文 16.5→18pt；正文标题框上移半个字（24pt=0.333in，半字 0.030H）。",
+  "layouts": {
+    "cover": 0,
+    "toc": 1,
+    "sect": 2,
+    "body": 3,
+    "ending": 5
+  },
+  "font": "思源黑体 CN",
+  "title_pt": 40,
+  "sect_pt": 36,
+  "toc_pt": 24,
+  "body_pt": 16.5,
+  "meta_pt": 12,
+  "cover": {
+    "title_idx": 0,
+    "subtitle_idx": 1,
+    "subtitle": "Meta-SIFT 在 T7 受体结合蛋白上的应用",
+    "subtitle_pt": 18,
+    "extra": {
+      "13": "汇报人：XXX",
+      "14": "2026.11"
+    }
+  },
+  "toc": {
+    "x": 0.52,
+    "y": 0.22,
+    "w": 0.44,
+    "step": 0.155,
+    "h": 0.1
+  },
+  "sect": {
+    "title_idx": 0,
+    "color": "1A1A1A",
+    "title_dy": -0.011,
+    "number_in_title": true
+  },
+  "body": {
+    "mode": "custom",
+    "title_pt": 24,
+    "lead_pt": 18,
+    "rest_pt": 18,
+    "text_w": 0.46,
+    "text_w_no_fig": 0.86,
+    "title_box": {
+      "x": 0.06,
+      "y": 0.05,
+      "h": 0.14
+    },
+    "lead_box": {
+      "x": 0.06,
+      "y": 0.28,
+      "h": 0.09
+    },
+    "rest_box": {
+      "x": 0.06,
+      "y": 0.39,
+      "h": 0.3
+    },
+    "fig_x": 0.55,
+    "fig_y": 0.24,
+    "fig_w": 0.4
+  },
+  "ending": {
+    "text": false
+  },
+  "plan": [
+    "cover",
+    "toc",
+    "sect",
+    "body",
+    "sect",
+    "body",
+    "body",
+    "body",
+    "sect",
+    "body",
+    "body",
+    "body",
+    "ending"
+  ]
+}

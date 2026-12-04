@@ -1,0 +1,82 @@
+{
+  "_note": "蓝简约 / 4_复旦大学江湾校区蓝色简约主题模板 — 画布 13.33x7.50in（标准档，字号直接用 48/32/28/22）。实测：L0 封面上半亮度 47（深色）下半 221，标题框在 y21% 正好落在深区，白字；L1 目录左半 142 右半 243（图案在左、空白在右），条目靠右；L2 小标题页同理，标题框 6.3,2.87 在右侧浅区，深色字；L3 正文整页 251-255 纯白、无标题占位符，用 custom 模式自建三块；L4-L19 也是 1.9% 墨的同一套白底，用 L3 即可；无致谢版式，用 L2 写「谢 谢」。",
+  "layouts": {
+    "cover": 0,
+    "toc": 1,
+    "sect": 2,
+    "body": 3,
+    "ending": 2
+  },
+  "font": "思源黑体 CN",
+  "title_pt": 48,
+  "sect_pt": 32,
+  "toc_pt": 28,
+  "body_pt": 22,
+  "meta_pt": 16,
+  "cover": {
+    "title_idx": 0,
+    "color": "FFFFFF",
+    "subtitle_idx": 1,
+    "subtitle": "汇报人：XXX    2026.11",
+    "subtitle_pt": 16,
+    "subtitle_color": "FFFFFF"
+  },
+  "toc": {
+    "x": 0.5,
+    "y": 0.31,
+    "w": 0.46,
+    "step": 0.1,
+    "h": 0.08
+  },
+  "sect": {
+    "title_idx": 0,
+    "number_in_title": true,
+    "title_dy": 0.0593
+  },
+  "body": {
+    "mode": "custom",
+    "title_pt": 32,
+    "lead_pt": 22,
+    "rest_pt": 22,
+    "text_w": 0.44,
+    "text_w_no_fig": 0.86,
+    "title_box": {
+      "x": 0.07,
+      "y": 0.0307,
+      "h": 0.12
+    },
+    "lead_box": {
+      "x": 0.07,
+      "y": 0.27,
+      "h": 0.08
+    },
+    "rest_box": {
+      "x": 0.07,
+      "y": 0.38,
+      "h": 0.45
+    },
+    "fig_x": 0.55,
+    "fig_y": 0.16,
+    "fig_w": 0.38
+  },
+  "ending": {
+    "title_idx": 0,
+    "phrase": "谢  谢",
+    "pt": 40
+  },
+  "plan": [
+    "cover",
+    "toc",
+    "sect",
+    "body",
+    "body",
+    "sect",
+    "body",
+    "body",
+    "sect",
+    "body",
+    "body",
+    "body",
+    "ending"
+  ]
+}

@@ -10,7 +10,7 @@
  * 渲染走 PowerPoint COM（engine/render_deck.ps1 + make_preview.py）。
  */
 import { spawn } from 'node:child_process'
-import { access, mkdir, readFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -51,13 +51,30 @@ async function loadTemplates(cfg) {
   const raw = await readFile(path.join(PKG, 'assets', 'templates.json'), 'utf8')
   const doc = JSON.parse(raw)
   // 模板目录可外部指定：DPPT_TEMPLATE_DIR 或 dataRoot/00-template。
-  // 模板文件不随插件分发，用户指向自己已有的那份即可。
+  // 文件缺失时按需下载单套（见 ensureTemplate），不必整包拉下来。
   const tplRoot = process.env.DPPT_TEMPLATE_DIR || path.join(cfg.dataRoot, '00-template')
   return (doc.templates || []).map(t => ({
     ...t,
     ref: path.join(PKG, 'assets', t.ref),
     templatePath: path.isAbsolute(t.file) ? t.file : path.join(tplRoot, t.file),
   }))
+}
+
+// 按需下载单套模板：本地有就用本地的，没有就抓 raw 地址，落到同目录。
+// 关掉自动下载：DPPT_TEMPLATE_FETCH=0（离线或想自己管文件时）。
+async function ensureTemplate(tpl, cfg) {
+  if (await exists(tpl.templatePath)) return tpl.templatePath
+  if (process.env.DPPT_TEMPLATE_FETCH === '0') {
+    throw new Error(`模板不在本地且已禁用自动下载：${tpl.templatePath}\n` +
+      `（把该文件放到这个路径，或设 DPPT_TEMPLATE_DIR，或去掉 DPPT_TEMPLATE_FETCH=0）`)
+  }
+  if (!tpl.raw) throw new Error(`模板不在本地，且没有登记下载地址：${tpl.id}`)
+  await mkdir(path.dirname(tpl.templatePath), { recursive: true })
+  const res = await fetch(tpl.raw)
+  if (!res.ok) throw new Error(`下载模板失败 ${res.status}：${tpl.raw}`)
+  const buf = Buffer.from(await res.arrayBuffer())
+  await writeFile(tpl.templatePath, buf)
+  return tpl.templatePath
 }
 
 function run(cmd, args, { cwd, env, timeoutMs }) {
@@ -289,7 +306,8 @@ export function apply(ctx, config = {}) {
 
       const python = cfg.pythonPath
       if (!(await exists(python))) throw new Error(`找不到 python：${python}`)
-      if (!(await exists(tpl.templatePath))) throw new Error(`找不到模板文件：${tpl.templatePath}`)
+      // 模板不在本地就按需下载这一套（只下这一套，不下整包）
+      tpl.templatePath = await ensureTemplate(tpl, cfg)
 
       await mkdir(cfg.outDir, { recursive: true })
       const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12)
@@ -303,6 +321,7 @@ export function apply(ctx, config = {}) {
           '--template', tpl.templatePath,
           '--slides', outline,
           '--out', outPptx,
+          '--figdir', path.join(ENGINE, 'figs'),
         ]
         : [
           path.join(ENGINE, 'build_deck.py'),
@@ -356,7 +375,9 @@ export function apply(ctx, config = {}) {
 
       let advice = ''
       try {
-        const rv = await run(python, [path.join(ENGINE, 'review_deck.py'), outPptx],
+        const rvArgs = [path.join(ENGINE, 'review_deck.py'), outPptx]
+        if (pngDir) rvArgs.push('--png', pngDir)
+      const rv = await run(python, rvArgs,
           { cwd: ENGINE, env: { PYTHONIOENCODING: 'utf-8' }, timeoutMs: cfg.timeoutMs })
         advice = (rv.stdout || '').trim()
       } catch {
