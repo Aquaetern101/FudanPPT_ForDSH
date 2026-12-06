@@ -126,7 +126,7 @@ def build(template, out, slides_json=None, figdir=None):
     p = cfg_path(template)
     if not os.path.exists(p):
         raise SystemExit("这套模板还没有配置，请写：%s" % p)
-    cfg = json.load(open(p, encoding="utf-8"))
+    cfg = json.load(open(p, encoding="utf-8-sig"))
 
     prs = Presentation(template)
     W, H = prs.slide_width / 914400, prs.slide_height / 914400
@@ -147,10 +147,26 @@ def build(template, out, slides_json=None, figdir=None):
                     for run in para.runs:
                         run.text = ""
     plan = cfg.get("plan") or ["cover", "toc", "sect", "body", "ending"]
+
+    # 母版模式目前只认模板内置的示例结构（TOC / SECTS / BODY 常量 + cfg.plan）。
+    # 以前传进来的 --slides 只取 deck.title，页数和内容全被忽略，却照样报成功 ——
+    # 那是把错误内容当成果交付，比失败更糟，这里直接失败。
+    sample = os.path.abspath(os.path.join(HERE, "slides-sciadv.json"))
+    if slides_json and os.path.exists(slides_json) and os.path.abspath(slides_json) != sample:
+        try:
+            _n = len(json.load(open(slides_json, encoding="utf-8-sig")).get("slides") or [])
+        except Exception:
+            _n = 0
+        raise SystemExit(
+            "母版模式（profile=master）暂不支持自定义大纲。\n"
+            "你给的大纲有 %d 页，这套模板只会按内置的 %d 页示例结构生成（内容来自插件里的 Science Advances 示例），"
+            "与你的大纲无关。\n"
+            "要么改用第一批模板（build_deck，走 slides[]），要么等母版 dispatcher 上线。\n"
+            "为避免交付错误内容，本次已中止，不生成 pptx。" % (_n, len(plan)))
     title = "深度突变扫描引导的宏基因组基序挖掘"
     if slides_json and os.path.exists(slides_json):
         try:
-            title = json.load(open(slides_json, encoding="utf-8")).get("deck", {}).get("title") or title
+            title = json.load(open(slides_json, encoding="utf-8-sig")).get("deck", {}).get("title") or title
         except Exception:
             pass
 

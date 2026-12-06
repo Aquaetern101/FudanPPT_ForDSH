@@ -1,5 +1,5 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "note": " | 模板与插件同仓库，放在 FudanPPT_ForDSH_templates/ 子目录；raw 指向该路径，按需下载单套。状态：ready 可推荐，held 暂停（不打包、不推荐）。",
   "templates": [
     {

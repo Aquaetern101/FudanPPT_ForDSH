@@ -1,8 +1,8 @@
 {
   "name": "@local/fudan-dppt",
-  "version": "0.1.1",
-  "built": "2026-12-04",
-  "templates_ready": 9,
+  "version": "0.1.2",
+  "built": "2026-12-06",
+  "templates_ready": 13,
   "templates_held": [
     "b2-1",
     "jianyue"
@@ -14,11 +14,11 @@
     },
     {
       "path": "README.md",
-      "bytes": 9452
+      "bytes": 15271
     },
     {
       "path": "SECOND-BATCH.md",
-      "bytes": 2445
+      "bytes": 2549
     },
     {
       "path": "plugin/cordis.patch.yml",
@@ -34,7 +34,7 @@
     },
     {
       "path": "plugin/index.js",
-      "bytes": 15135
+      "bytes": 15991
     },
     {
       "path": "plugin/package.json",
@@ -50,7 +50,7 @@
     },
     {
       "path": "plugin/assets/templates.json",
-      "bytes": 12273
+      "bytes": 12189
     },
     {
       "path": "plugin/assets/refs/batch2m-b2-1.png",
@@ -58,23 +58,23 @@
     },
     {
       "path": "plugin/assets/refs/batch2m-b2-2.png",
-      "bytes": 894118
+      "bytes": 1431890
     },
     {
       "path": "plugin/assets/refs/batch2m-b2-3.png",
-      "bytes": 230404
+      "bytes": 767679
     },
     {
       "path": "plugin/assets/refs/batch2m-b2-4.png",
-      "bytes": 583965
+      "bytes": 1252708
     },
     {
       "path": "plugin/assets/refs/batch2m-b2-5.png",
-      "bytes": 219025
+      "bytes": 669685
     },
     {
       "path": "plugin/assets/refs/batch2m-b2-6.png",
-      "bytes": 460850
+      "bytes": 946408
     },
     {
       "path": "plugin/assets/refs/crown.png",
@@ -110,11 +110,11 @@
     },
     {
       "path": "plugin/engine/build_deck.py",
-      "bytes": 54839
+      "bytes": 59191
     },
     {
       "path": "plugin/engine/build_master.py",
-      "bytes": 14173
+      "bytes": 15011
     },
     {
       "path": "plugin/engine/build_master.v1.py",
@@ -142,11 +142,11 @@
     },
     {
       "path": "plugin/engine/render_deck.ps1",
-      "bytes": 1303
+      "bytes": 1537
     },
     {
       "path": "plugin/engine/review_deck.py",
-      "bytes": 16504
+      "bytes": 19520
     },
     {
       "path": "plugin/engine/slides-sciadv.json",
@@ -330,11 +330,11 @@
     },
     {
       "path": "plugin/engine/__pycache__/build_deck.cpython-312.pyc",
-      "bytes": 89284
+      "bytes": 97575
     },
     {
       "path": "plugin/engine/__pycache__/build_master.cpython-312.pyc",
-      "bytes": 19274
+      "bytes": 21771
     },
     {
       "path": "plugin/engine/__pycache__/extract_figures.cpython-312.pyc",
@@ -346,7 +346,7 @@
     },
     {
       "path": "plugin/engine/__pycache__/review_deck.cpython-312.pyc",
-      "bytes": 18142
+      "bytes": 29785
     },
     {
       "path": "plugin/locale/en.json",
@@ -355,46 +355,6 @@
     {
       "path": "plugin/locale/zh.json",
       "bytes": 390
-    },
-    {
-      "path": "templates/README.md",
-      "bytes": 1619
-    },
-    {
-      "path": "templates/可编辑的图表模板.pptx",
-      "bytes": 1280956
-    },
-    {
-      "path": "templates/复旦模板-01.pptx",
-      "bytes": 26105162
-    },
-    {
-      "path": "templates/复旦简约-会议16：9.pptx",
-      "bytes": 201964
-    },
-    {
-      "path": "templates/复旦简约-蓝4：3.pptx",
-      "bytes": 4343995
-    },
-    {
-      "path": "templates/复旦风景(日冕)-绿16：9.pptx",
-      "bytes": 19403776
-    },
-    {
-      "path": "templates/复旦风景(校训墙)-红16：9.pptx",
-      "bytes": 5341155
-    },
-    {
-      "path": "templates/复旦风景(江湾校区)-黑16：9.pptx",
-      "bytes": 8457494
-    },
-    {
-      "path": "templates/复旦风景(相辉堂)-蓝16：9.pptx",
-      "bytes": 2393513
-    },
-    {
-      "path": "templates/复旦风景(老校门)-紫16：9.pptx",
-      "bytes": 3680094
     }
   ]
 }

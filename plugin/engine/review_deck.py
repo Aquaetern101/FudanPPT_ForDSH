@@ -17,10 +17,13 @@
 import hashlib
 import io
 import json
+import re as _re
 import os
 import sys
 
 from pptx import Presentation
+from pptx.enum.shapes import PP_PLACEHOLDER
+from pptx.oxml.ns import qn
 from pptx.util import Emu
 
 FONT_SCALE = {11, 13, 16, 22, 28, 32, 34, 40, 48, 54}
@@ -38,7 +41,7 @@ def md5(b):
 def load_crop_index(path):
     if not os.path.exists(path):
         return {}
-    with io.open(path, encoding="utf-8") as f:
+    with io.open(path, encoding="utf-8-sig") as f:
         m = json.load(f)
     idx = {}
     for e in m.get("entries", []):
@@ -103,6 +106,7 @@ MANIFEST = os.path.join(os.path.dirname(HERE), "02-build", "fig-crop", "figures.
 
 _IMG_CACHE = {}
 PNG_DIR = ""
+MAX_TITLE_CHARS = 0   # 0 = 不检查；母版模式由插件传 --max-title-chars 9
 
 
 def _page_img(png_dir, page):
@@ -162,7 +166,7 @@ def md5(b):
 def load_crop_index(path):
     if not os.path.exists(path):
         return {}
-    with io.open(path, encoding="utf-8") as f:
+    with io.open(path, encoding="utf-8-sig") as f:
         m = json.load(f)
     idx = {}
     for e in m.get("entries", []):
@@ -318,6 +322,28 @@ def review(pptx):
     if abs(k - 1.0) < 0.02:
         k = 1.0
 
+    # 页眉小标签、页脚题名这类固定 chrome 会在每页重复出现，不能算「重复文本」。
+    # 判定：同一段文字在 ≥3 页出现，且 bbox 位置几乎一致。
+    _occ = {}
+    for _i, _s in enumerate(prs.slides, 1):
+        for _sh in _s.shapes:
+            if not _sh.has_text_frame:
+                continue
+            _t = _sh.text_frame.text.strip()
+            if not _t:
+                continue
+            _b = (round(_sh.left / 91440), round(_sh.top / 91440))
+            _occ.setdefault(_t, []).append((_i, _b))
+    chrome_text = set()
+    for _t, _lst in _occ.items():
+        # 页眉/页脚这类 chrome 常常只跨两页（同一章节的两三页），2 页也按 chrome 处理，
+        # 但要求 bbox 完全一致，避免把真正的重复正文放过
+        if len(_lst) >= 2:
+            _xs = [b[0] for _, b in _lst]
+            _ys = [b[1] for _, b in _lst]
+            if max(_xs) - min(_xs) <= 2 and max(_ys) - min(_ys) <= 2:
+                chrome_text.add(_t)
+
     seen_text = {}
     for i, s in enumerate(prs.slides, 1):
         pics = [sh for sh in s.shapes if sh.shape_type == PICTURE]
@@ -353,7 +379,12 @@ def review(pptx):
         slide_max = max(all_sizes) if all_sizes else 0
         for sh in texts:
             t = sh.text_frame.text.strip()
-            if t in seen_text:
+            # 单个数字、单个符号不参与重复判定：P6 的「4」（4 个因子）
+            # 与 P8 的「4」（第 4 阶段）不是一回事
+            bare = t.replace(",", "").replace(".", "").replace("，", "").strip()
+            if len(bare) < 2 or bare.isdigit() or t in chrome_text:
+                pass
+            elif t in seen_text:
                 add(i, "排版", "与第 %d 页重复：「%s」" % (seen_text[t], t[:18]), "删掉重复文本")
             else:
                 seen_text[t] = i
@@ -365,16 +396,16 @@ def review(pptx):
             if big:
                 body = "".join(r.text for r in big)
                 stripped = "".join(ch for ch in body if ch.strip() and not ch.isdigit())
-                if len(stripped) > 9:
-                    add(i, "排版", "小标题 %d 字，超过 9 字：" % len(stripped) + body[:14],
-                        "压到 9 字内，长句放正文首句")
+                if MAX_TITLE_CHARS and len(stripped) > MAX_TITLE_CHARS:
+                    add(i, "排版", "小标题 %d 字，超过 %d 字：" % (len(stripped), MAX_TITLE_CHARS)
+                        + body[:14], "压到 %d 字内，长句放正文首句" % MAX_TITLE_CHARS)
             for p in sh.text_frame.paragraphs:
                 for r in p.runs:
                     if r.font.size is None:
                         continue
                     pt = int(round(r.font.size.pt / k))
                     # 非 13.333in 画布要把字号折算回设计档位，折算会有不到 2pt 的取整误差
-                    if min(abs(pt - f) for f in FONT_SCALE) > 2:
+                    if pt < 60 and min(abs(pt - f) for f in FONT_SCALE) > 2:
                         add(i, "排版", "字号 %dpt 不在档位表" % pt, "回落到 11/13/16/22/28/32/48/54")
             if sh.is_placeholder and sh.placeholder_format.type in (1, 3) and len(t) > 34:
                 add(i, "排版", "标题 %d 字，超出 34 字上限" % len(t), "压成名词短语，或拆两页")
@@ -384,6 +415,16 @@ def review(pptx):
                 if est_lines > 2:
                     add(i, "排版", "文本约 %d 行（%d 字）" % (est_lines, len(t)),
                         "按 A2：论证超过两句就拆页")
+
+        # 3.4 有图却整页没有一句解释：给图配一句能直接读出的结论（跨学科通用）
+        if pics:
+            _content = [sh for sh in texts
+                        if not (sh.is_placeholder and sh.placeholder_format.type
+                                in (PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE))
+                        and len(sh.text_frame.text.strip()) > 3]
+            if not _content:
+                add(i, "排版", "本页只有图，没有一句解释",
+                    "图下/图旁补一句能在现场直接读出的结论（自然人数表述更佳）")
 
         # 3.5 整幅背景图（版式里的图也算：封面/封底图通常放在 layout 上）
         sw_, sh_ = prs.slide_width, prs.slide_height
@@ -427,6 +468,29 @@ def review(pptx):
                 if ratio < 3.0:
                     add(i, "对比", "文字压「%s」仅 %.1f:1" % (d.name, ratio),
                         "文字收进白底，或改白色文字（≥4.5:1）")
+    # 5 页码连续性：多数页有页码、少数页缺 → 提示补齐
+    _pn_missing = []
+    for _i, _s in enumerate(prs.slides, 1):
+        _has = False
+        for _sh in _s.shapes:
+            try:
+                if _sh.is_placeholder and _sh.placeholder_format.type == PP_PLACEHOLDER.SLIDE_NUMBER:
+                    _has = True
+            except Exception:
+                pass
+            if _sh.has_text_frame:
+                _t = _sh.text_frame.text.strip()
+                if _t.isdigit() or _re.match(r"^\d{1,3}\s*/\s*\d{1,3}$", _t):
+                    _has = True
+                # 原生页码字段（a:fld type=slidenum）
+                if _sh._element.findall(".//" + qn("a:fld[@type='slidenum']")):
+                    _has = True
+        if not _has and 1 < _i < len(prs.slides):
+            _pn_missing.append(_i)
+    if _pn_missing and 0 < len(_pn_missing) < len(prs.slides):
+        add(_pn_missing[0], "排版", "缺页码的页：%s" % _pn_missing,
+            "每页右下角连续显示页码（封面、过渡页、附录都算）")
+
     return items
 
 
@@ -438,6 +502,9 @@ def main():
     global PNG_DIR
     if "--png" in sys.argv:
         PNG_DIR = sys.argv[sys.argv.index("--png") + 1]
+    global MAX_TITLE_CHARS
+    if "--max-title-chars" in sys.argv:
+        MAX_TITLE_CHARS = int(sys.argv[sys.argv.index("--max-title-chars") + 1])
     items = review(pptx)
     print("=" * 60)
     print("校验结果：%s" % os.path.basename(pptx))

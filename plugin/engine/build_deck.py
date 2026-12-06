@@ -48,6 +48,7 @@ TEMPLATE = os.path.join(ROOT, r"00-template\复旦风景(日冕)-绿16：9.pptx"
 SLIDES = os.environ.get("DPPT_SLIDES", os.path.join(HERE, "slides-sciadv.json"))
 PANELS = os.path.join(ROOT, r"02-build\fig-sciadv\panels")
 OUT = os.path.join(ROOT, r"03-out\sciadv-crown.pptx")
+OUTLINE_DIR = HERE   # 提纲所在目录，配图相对路径以此为第一候选
 
 SERIES_ID = "R3"
 CITE_ON_BAND = True
@@ -308,12 +309,39 @@ def rect(s, x, y, w, h, color, shape=MSO_SHAPE.RECTANGLE):
     return shp
 
 
+def _img_size(path):
+    """读图片原始宽高（像素），用于按宽高比排版。"""
+    from PIL import Image as _Img
+    with _Img.open(path) as im:
+        return im.size
+
+
 def resolve_fig(spec):
-    # PDF 原图裁切优先；panel 只是历史兜底
+    """配图定位：PDF 原图裁切优先；相对路径按 提纲目录 → 02-build → engine/figs → CWD 依次找。
+
+    以前只认 ROOT/02-build，导致「图明明和提纲同目录」也要写绝对路径。
+    """
     if spec.get("figure"):
-        return os.path.join(ROOT, "02-build", spec["figure"])
+        name = spec["figure"]
+        cands = []
+        if os.path.isabs(name):
+            cands.append(name)
+        else:
+            cands += [os.path.join(OUTLINE_DIR, name),
+                      os.path.join(ROOT, "02-build", name),
+                      os.path.join(HERE, "figs", name),
+                      os.path.join(os.getcwd(), name)]
+        for c in cands:
+            if os.path.exists(c):
+                return c
+        raise FileNotFoundError(
+            "配图找不到：%s\n已尝试：\n  " % name + "\n  ".join(os.path.abspath(c) for c in cands)
+            + "\n建议：写绝对路径，或把图片放进提纲同目录 / 02-build / engine/figs。")
     if spec.get("panel"):
-        return os.path.join(PANELS, spec["panel"] + ".png")
+        p = os.path.join(PANELS, spec["panel"] + ".png")
+        if not os.path.exists(p):
+            raise FileNotFoundError("panel 图不存在：%s" % p)
+        return p
     raise KeyError("配图缺失：既没有 figure 也没有 panel")
 
 
@@ -496,6 +524,12 @@ def p_process(prs, spec, layout, n):
     return s
 
 
+def ink_on(fill):
+    """按底色亮度选黑/白字：浅底配黑，深底配白。"""
+    lum = 0.299 * fill[0] + 0.587 * fill[1] + 0.114 * fill[2]
+    return WHITE if lum < 140 else INK
+
+
 def p_funnel(prs, spec, layout, n):
     s = prs.slides.add_slide(layout)
     title_of(s, spec["purpose"])
@@ -508,7 +542,7 @@ def p_funnel(prs, spec, layout, n):
         x = zone_x + (zone_w - bw) / 2
         rect(s, x, y, bw, Inches(0.78), fcols[i % len(fcols)], shape=MSO_SHAPE.ROUNDED_RECTANGLE)
         txbox(s, x, y, bw, Inches(0.78), f'{r["label"]}   {r["value"]}',
-              size=S_SMALL, bold=True, color=WHITE, spacing=1.0,
+              size=S_SMALL, bold=True, color=ink_on(fcols[i % len(fcols)]), spacing=1.0,
               align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
         y += Inches(0.98)
     txbox(s, Inches(CX), Inches(4.58), Inches(CW), Inches(1.25), spec["support"],
@@ -538,32 +572,128 @@ def p_numbers(prs, spec, layout, n):
     return s
 
 
+def _title_bottom(s):
+    """标题实际占到的下边界（英寸）。标题偏长时图区要跟着往下让。"""
+    try:
+        from pptx.enum.shapes import PP_PLACEHOLDER
+    except Exception:
+        return None
+    for sh in s.shapes:
+        try:
+            if not sh.is_placeholder:
+                continue
+            if sh.placeholder_format.type not in (PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE):
+                continue
+        except Exception:
+            continue
+        w_in = sh.width / 914400.0
+        txt = sh.text_frame.text if sh.has_text_frame else ""
+        size, spacing = 40.0, 1.2
+        if sh.has_text_frame:
+            for p in sh.text_frame.paragraphs:
+                for r in p.runs:
+                    if r.font.size is not None:
+                        size = float(r.font.size.pt)
+                        break
+                if p.line_spacing:
+                    spacing = float(p.line_spacing)
+        cpl = max(1, int(w_in / (size * 0.0185)))
+        lines = max(1, -(-len(txt) // cpl))
+        return sh.top / 914400.0 + lines * size * spacing / 72.0
+    return None
+
+
+def _est_text_h(text, width_in, size_pt=18.0, spacing=1.5):
+    """粗估一段中文文字占用的高度（英寸）：按字号算每行字数，行数×行高。"""
+    cpl = max(int(width_in * 72.0 / size_pt), 8)
+    lines = 0
+    for para in str(text).split("\n"):
+        lines += max(1, -(-len(para) // cpl))
+    return lines * size_pt / 72.0 * spacing + 0.06
+
+
 def p_figure_full(prs, spec, layout, n):
+    """整页图：按图片宽高比自动选版面。
+
+    - 宽图（≥2.05:1）：占满内容宽度，说明文字放图下
+    - 近方 / 16:9：左文右图，图按自身比例放到最大
+    两种情况都按实际图片高度回推文字位置，不会再压住说明文字。
+    """
     s = prs.slides.add_slide(layout)
     title_of(s, spec["purpose"])
-    has_text = bool(spec.get("support"))
-    zone_h = Inches(3.30) if has_text else Inches(4.15)
-    place_figure(s, resolve_fig(spec), Inches(CX), Inches(CW), BY(1.45), zone_h)
-    if has_text:
-        txbox(s, Inches(CX), BY(4.86), Inches(CW), Inches(1.05), spec["support"],
-              size=S_BODY, color=BLACK, spacing=1.5)
+    img = resolve_fig(spec)
+    iw, ih = _img_size(img)
+    aspect = iw / float(ih)
+    support = (spec.get("support") or "").strip()
+    bottom = 6.55
+    tb = _title_bottom(s)
+    top = max(1.45, (tb + 0.26) if tb else 1.45)
+
+    if not support:
+        place_figure(s, img, Inches(CX), Inches(CW), BY(top), BY(bottom - top))
+    elif aspect >= 2.05:
+        text_h = _est_text_h(support, CW, S_BODY, 1.5)
+        h = min(CW / aspect, bottom - top - text_h - 0.22)
+        place_figure(s, img, Inches(CX), Inches(CW), BY(top), Inches(h))
+        ty = top + h + 0.22
+        txbox(s, Inches(CX), BY(ty), Inches(CW), BY(bottom - ty),
+              support, size=S_BODY, color=BLACK, spacing=1.5)
+    else:
+        text_w, gutter = 4.30, 0.45
+        img_w = CW - text_w - gutter
+        img_h = min(img_w / aspect, bottom - top - 0.10)
+        txbox(s, Inches(CX), BY(top), Inches(text_w), BY(bottom - top),
+              support, size=S_BODY, color=BLACK, spacing=1.5)
+        place_figure(s, img, Inches(CX + CW - img_w), Inches(img_w), BY(top), Inches(img_h))
+
     conclusion(s, spec["conclusion"])
     pagenum(s, n)
     return s
 
 
 def p_split(prs, spec, layout, n):
+    """左文右图。
+
+    bullets 与 support 都接：只有 support 时按整段陈述排，不加项目符号
+    （以前缺 bullets 直接 KeyError，只能把整段塞成一条 bullets，白留一个点）。
+    图片按宽高比取尺寸：竖图优先吃满高度，不再被右栏宽度压小。
+    """
     s = prs.slides.add_slide(layout)
     title_of(s, spec["purpose"])
-    text_w, gutter, img_w = BY(4.55), Inches(0.55), Inches(6.0)
-    total = text_w + gutter + img_w
-    x = (CANVAS(SW) - total) / 2
-    for i, line in enumerate(spec["bullets"]):
-        txbox(s, x, Inches(1.62) + i * Inches(1.02), text_w, Inches(1.05),
-              "· " + line, size=S_BODY, color=BLACK, spacing=1.5)
-    place_figure(s, resolve_fig(spec), x + text_w + gutter, img_w,
-                 Inches(1.45), Inches(3.2))
-    conclusion(s, spec["conclusion"])
+
+    lines = list(spec.get("bullets") or [])
+    single = False
+    if not lines and spec.get("support"):
+        lines = [spec["support"]]
+        single = True
+
+    _tb = _title_bottom(s)
+    _top = max(1.45, (_tb + 0.26) if _tb else 1.45)
+    # 结论句固定在 6.05 起，图片底边不能再压过去
+    bottom = 5.78 if spec.get("conclusion") else 6.55
+
+    text_w, gutter = 4.55, 0.55
+    img = resolve_fig(spec)
+    iw, ih = _img_size(img)
+    aspect = iw / float(ih)
+    avail_h = bottom - _top
+    max_w = CW - text_w - gutter
+
+    if aspect < 1.2:
+        img_h = avail_h
+        img_w = min(max_w, img_h * aspect)
+        img_h = img_w / aspect
+    else:
+        img_w = max_w
+        img_h = min(avail_h, img_w / aspect)
+
+    for i, line in enumerate(lines):
+        txbox(s, Inches(CX), BY(_top + i * 1.02), Inches(text_w), Inches(1.05),
+              line if single else "· " + line, size=S_BODY, color=BLACK, spacing=1.5)
+
+    place_figure(s, img, Inches(CX + text_w + gutter), Inches(img_w), BY(_top), Inches(img_h))
+    if spec.get("conclusion"):
+        conclusion(s, spec["conclusion"])
     pagenum(s, n)
     return s
 
@@ -864,38 +994,63 @@ def p_chart(prs, spec, layout, n):
 
 
 def p_refs(prs, spec, layout, n):
-    """参考文献页：正文页形式，标题按模板默认左上；条目 MLA 9，悬挂缩进。"""
-    s = prs.slides.add_slide(layout)
-    title_of(s, spec["purpose"])
-    y = Inches(1.62)
-    for ref in spec["refs"]:
-        est_w = Inches(CW) - Inches(0.45)
-        chars_per_line = max(int(est_w / (16 * 12700)), 20)
-        _segs = ref["runs"] if pick_cite_style(spec) == "mla9" else [{"t": fmt_gbt7714(ref)}]
-        text_len = sum(len(r["t"]) for r in _segs)
-        lines = max(1, -(-text_len // chars_per_line))
-        h = Inches(0.34 * lines + 0.14)
-        box = s.shapes.add_textbox(Inches(CX), Emu(int(y)), Inches(CW), Emu(int(h)))
-        tf = box.text_frame
-        tf.word_wrap = True
-        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
-        par = tf.paragraphs[0]
-        par.line_spacing = 1.55
-        hanging(par)
-        style = pick_cite_style(spec)
+    """参考文献页：条目多于版面容量时自动分页（以前第 5 条起直接消失，且不报错）。"""
+    top, bottom = 1.62, 6.55
+    items = spec["refs"]
+    style = pick_cite_style(spec)
+    est_w = CW - 0.45
+    cpl = max(int(Inches(est_w) / (S_SMALL * 12700)), 20)
+
+    def est_h(ref):
         segs = ref["runs"] if style == "mla9" else [{"t": fmt_gbt7714(ref)}]
-        if style == "gbt7714":
-            segs = [{"t": "[%d] " % (spec["refs"].index(ref) + 1)}] + segs
-        for seg in segs:
-            r = par.add_run()
-            r.text = seg["t"]
-            r.font.name = FONT
-            apply_font(r)
-            r.font.size = Pt(S_SMALL)
-            r.font.italic = bool(seg.get("i"))
-            r.font.color.rgb = BLACK
-        y += Emu(int(h)) + Inches(0.20)
-    pagenum(s, n)
+        text_len = sum(len(x["t"]) for x in segs) + (6 if style == "gbt7714" else 0)
+        lines = max(1, -(-text_len // cpl))
+        return 0.34 * lines + 0.34
+
+    pages, cur, used = [], [], 0.0
+    room = bottom - top
+    for idx, ref in enumerate(items):
+        h = est_h(ref)
+        if cur and used + h > room:
+            pages.append(cur)
+            cur, used = [], 0.0
+        cur.append((idx, ref, h))
+        used += h
+    if cur:
+        pages.append(cur)
+
+    s = None
+    for pi, page in enumerate(pages):
+        s = prs.slides.add_slide(layout)
+        if pi == 0:
+            _t = spec["purpose"]
+        else:
+            _t = "%s（续 %d/%d）" % (spec["purpose"], pi, len(pages) - 1)
+        title_of(s, _t)
+        y = top
+        for idx, ref, h in page:
+            box = s.shapes.add_textbox(Inches(CX), BY(y), Inches(CW), Inches(h))
+            tf = box.text_frame
+            tf.word_wrap = True
+            tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+            par = tf.paragraphs[0]
+            par.line_spacing = 1.55
+            hanging(par)
+            segs = ref["runs"] if style == "mla9" else [{"t": fmt_gbt7714(ref)}]
+            if style == "gbt7714":
+                segs = [{"t": "[%d] " % (idx + 1)}] + segs
+            for seg in segs:
+                r = par.add_run()
+                r.text = seg["t"]
+                r.font.name = FONT
+                apply_font(r)
+                r.font.size = Pt(S_SMALL)
+                r.font.italic = bool(seg.get("i"))
+                r.font.color.rgb = BLACK
+            y += h
+        pagenum(s, n + pi)
+    if len(pages) > 1:
+        print("refs 分页：%d 条 → %d 页" % (len(items), len(pages)))
     return s
 
 
@@ -1204,7 +1359,8 @@ def main():
         prof["template"] = args.template
     if args.slides:
         globals()["SLIDES"] = args.slides
-    with io.open(SLIDES, encoding="utf-8") as f:
+    globals()["OUTLINE_DIR"] = os.path.dirname(os.path.abspath(SLIDES)) or os.getcwd()
+    with io.open(SLIDES, encoding="utf-8-sig") as f:
         globals()["D"] = d_local = json.load(f)
     if prof.get("auto"):
         print("auto profile: 画布 %.2fx%.2f  正文版式 #%d  内容区 %.2f+%.2f  accent %s  色系 %s"

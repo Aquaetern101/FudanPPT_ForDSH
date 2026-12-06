@@ -19,6 +19,9 @@ try {
     $ppt = New-Object -ComObject PowerPoint.Application
     # Two-argument Open only: Open(..., WithWindow=$false) fails on this build.
     $pres = $ppt.Presentations.Open($Pptx, $true)
+    # Clear stale p*.PNG first: a longer previous build would pollute the preview sheet.
+    Get-ChildItem -LiteralPath $OutDir -Filter "p*.PNG" -ErrorAction SilentlyContinue |
+        Remove-Item -Force -ErrorAction SilentlyContinue
     $n = $pres.Slides.Count
     for ($i = 1; $i -le $n; $i++) {
         $png = Join-Path $OutDir ("p{0:d2}.PNG" -f $i)

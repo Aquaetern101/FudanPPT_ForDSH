@@ -1,6 +1,6 @@
 {
   "name": "@local/fudan-dppt",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "description": "把文档/大纲生成为复旦风格叙事 PPT（测试版）",

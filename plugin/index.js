@@ -10,7 +10,7 @@
  * 渲染走 PowerPoint COM（engine/render_deck.ps1 + make_preview.py）。
  */
 import { spawn } from 'node:child_process'
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -278,6 +278,7 @@ export function apply(ctx, config = {}) {
           pngDir: { type: 'string' },
           slides: { type: 'number' },
           elapsedMs: { type: 'number' },
+          note: { type: 'string' },
           advice: { type: 'string' },
           log: { type: 'string' },
         },
@@ -313,8 +314,24 @@ export function apply(ctx, config = {}) {
       const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12)
       const outPptx = args?.out || path.join(cfg.outDir, `${tpl.id}-${stamp}.pptx`)
       const outline = args?.outline || path.join(ENGINE, 'slides-sciadv.json')
-
       const masterMode = tpl.profile === 'master'
+      const masterNote = masterMode
+        ? '母版模式目前使用插件内置示例文案（template 内置 13 页结构），不是你提供的内容。'
+        : ''
+      if (masterMode && args?.outline) {
+        // 母版模式的幻灯片列表来自 cfg.plan 与内置文案，读不懂自定义大纲。
+        // 与其生成一套内容无关的 deck 再报「成功」，不如直接说清楚。
+        return {
+          ok: false,
+          template: tpl.id,
+          pptx: '',
+          slides: 0,
+          elapsedMs: 0,
+          log:
+            '母版模式（第二批）暂不支持自定义大纲：这套模板只按内置示例结构生成，与你给的大纲无关。\n' +
+            '请改用第一批模板（走 slides[]），或等母版 dispatcher 上线。本次未生成 pptx。',
+        }
+      }
       const buildArgs = masterMode
         ? [
           path.join(ENGINE, 'build_master.py'),
@@ -351,7 +368,10 @@ export function apply(ctx, config = {}) {
       let previewFull
       const doRender = args?.render === undefined ? cfg.render : !!args.render
       if (doRender) {
-        pngDir = path.join(cfg.outDir, 'png-' + tpl.id)
+        const outBase = path.dirname(outPptx)   // 预览与单页 PNG 跟随 pptx 输出目录
+        pngDir = path.join(outBase, 'png-' + tpl.id)
+        // 先删后建：同一目录反复构建时旧的多余页会混进预览
+        await rm(pngDir, { recursive: true, force: true })
         await mkdir(pngDir, { recursive: true })
         const ps = await run(
           cfg.shell,
@@ -359,7 +379,7 @@ export function apply(ctx, config = {}) {
           { cwd: ENGINE, env: {}, timeoutMs: cfg.timeoutMs },
         )
         if (ps.code === 0) {
-          const base = path.join(cfg.outDir, `preview-${tpl.id}`)
+          const base = path.join(outBase, `preview-${tpl.id}`)
           const pv = await run(
             python,
             [path.join(ENGINE, 'make_preview.py'), pngDir, base],
@@ -377,9 +397,11 @@ export function apply(ctx, config = {}) {
       try {
         const rvArgs = [path.join(ENGINE, 'review_deck.py'), outPptx]
         if (pngDir) rvArgs.push('--png', pngDir)
+        if (tpl.profile === 'master') rvArgs.push('--max-title-chars', '9')
       const rv = await run(python, rvArgs,
           { cwd: ENGINE, env: { PYTHONIOENCODING: 'utf-8' }, timeoutMs: cfg.timeoutMs })
         advice = (rv.stdout || '').trim()
+        if (masterNote) advice = `⚠ ${masterNote}\n\n` + advice
       } catch {
         advice = ''
       }
